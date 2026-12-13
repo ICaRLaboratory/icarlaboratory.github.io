@@ -2,7 +2,7 @@
 // Development-only: PLAYWRIGHT_MODULE points to a temporary install's index.mjs.
 import { spawn } from 'node:child_process';
 import { appendFile, readFile } from 'node:fs/promises';
-import { groups } from './check-plan.mjs';
+import { groups, browserWorkers, runsSuite } from './check-plan.mjs';
 import { runPageDataChecks } from '../tests/page-data-interactions.mjs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
@@ -34,20 +34,22 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const python = process.env.PYTHON || 'python3';
 const modulePath = process.env.PLAYWRIGHT_MODULE;
 const { chromium } = await import(modulePath ? pathToFileURL(resolve(modulePath)).href : 'playwright');
-const selected = new Set(process.env.CHECK_GROUPS?.split(',') ?? groups);
-if (!selected.has('basic') || [...selected].some(group => !groups.includes(group))) {
+const selected = process.env.CHECK_GROUPS?.split(',') ?? groups;
+const worker = process.env.CHECK_WORKER ?? 'all';
+if (!selected.includes('basic') || selected.some(group => !groups.includes(group))) {
   throw new Error('Invalid CHECK_GROUPS: use tools/check-plan.mjs or omit it for a full run.');
 }
-const includes = (...names) => names.some(name => selected.has(name));
+if (worker !== 'all' && !browserWorkers(selected).includes(worker)) throw new Error('Invalid CHECK_WORKER');
+const needsLayout = runsSuite(selected, worker, ['layout']);
 const axePath = process.env.AXE_SCRIPT;
-if (includes('layout') && !axePath) throw new Error('Set AXE_SCRIPT for the full layout checks (see tests/README.md).');
-const axeSource = includes('layout') ? await readFile(axePath, 'utf8') : null;
+if (needsLayout && !axePath) throw new Error('Set AXE_SCRIPT for the full layout checks (see tests/README.md).');
+const axeSource = needsLayout ? await readFile(axePath, 'utf8') : null;
 const controller = new AbortController();
 const { signal } = controller;
 const interrupt = () => controller.abort(new Error('Browser checks interrupted'));
 process.once('SIGINT', interrupt);
 process.once('SIGTERM', interrupt);
-const budget = includes('layout') && includes('simulator') ? 900 : 600;
+const budget = selected.includes('layout') && selected.includes('simulator') ? 900 : 600;
 let activeSuite = 'startup';
 const deadline = setTimeout(() => controller.abort(new Error(`Browser checks exceeded ${budget} seconds in ${activeSuite}`)), budget * 1000);
 let browser;
@@ -55,6 +57,12 @@ let server;
 let serverLog = '';
 let serverError;
 let serverClosed;
+
+function reportFailure(message) {
+  if (!process.env.GITHUB_ACTIONS) return;
+  const text = String(message).slice(0, 1600).replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');
+  console.error(`::error title=Browser checks (${worker})::${text}`);
+}
 
 async function run() {
   // Bind port 0 in Python itself: no free-port probe/rebind race or fixed-port collision.
@@ -138,11 +146,11 @@ async function run() {
     [['simulator'], runSimKeyboardChecks, runSimStateChecks, runResearchThreeChecks, researchFonts],
     [['layout'], accessibility, runContactLayoutChecks, standardLayout, enlargedLayout],
   ];
-  console.log(`Groups: ${[...selected].join(', ')}`);
+  console.log(`Worker: ${worker}; groups: ${selected.join(', ')}`);
   const failed = [];
   let total = 0;
   for (const [names, ...checks] of suites) {
-    if (!includes(...names)) continue;
+    if (!runsSuite(selected, worker, names)) continue;
     for (const check of checks) {
       signal.throwIfAborted();
       const label = check.name;
@@ -157,12 +165,17 @@ async function run() {
         const detail = `FAIL ${label}: ${result?.name}: ${reason}`;
         failed.push(detail);
         console.error(detail);
+        reportFailure(detail);
       }
     }
   }
+  if (!total) throw new Error(`No checks for ${worker}`);
   const summary = `Browser checks: ${total - failed.length}/${total} passed; ${errors.length} browser errors`;
   console.log(summary);
-  if (errors.length) console.error(errors.join('\n'));
+  if (errors.length) {
+    console.error(errors.join('\n'));
+    reportFailure(errors.join('\n'));
+  }
   if (process.env.GITHUB_STEP_SUMMARY) {
     const details = [...failed, ...errors].join('\n').slice(0, 12000).replace(/^/gm, '    ');
     await appendFile(process.env.GITHUB_STEP_SUMMARY, `### ${summary}\n\n${details}\n`);
@@ -176,6 +189,7 @@ try {
   await Promise.race([task, interrupted]);
 } catch (error) {
   console.error(error.stack || String(error));
+  reportFailure(`${activeSuite}: ${error}`);
   if (process.env.GITHUB_STEP_SUMMARY) {
     const message = String(error).slice(0, 2000).replace(/^/gm, '    ');
     await appendFile(process.env.GITHUB_STEP_SUMMARY, `### Browser checks stopped: ${activeSuite}\n\n${message}\n`);

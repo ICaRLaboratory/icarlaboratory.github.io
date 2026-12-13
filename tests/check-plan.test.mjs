@@ -1,6 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planFor, githubPlan } from '../tools/check-plan.mjs';
+import { planFor, githubPlan, browserWorkers, runsSuite } from '../tools/check-plan.mjs';
+
+test('browser workers cover each selected suite once; routine edits use one worker', () => {
+  assert.deepEqual(browserWorkers(planFor(['data/publications.js'])), ['pages']);
+  assert.deepEqual(browserWorkers(planFor(['assets/sim.js'])), ['pages', 'simulator']);
+  assert.deepEqual(browserWorkers(planFor(['assets/publications.css'])), ['pages', 'layout']);
+  for (const files of [[], ['data/gallery.js'], ['assets/research.css'], ['README.md']]) {
+    const selected = planFor(files);
+    const workers = browserWorkers(selected);
+    for (const names of [['basic'], ['layout', 'gallery'], ['layout'], ['simulator'], ['members', 'contact']]) {
+      const expected = names.some(name => selected.includes(name));
+      assert.equal(workers.filter(worker => runsSuite(selected, worker, names)).length, Number(expected));
+      assert.equal(runsSuite(selected, 'all', names), expected);
+    }
+  }
+});
 
 test('normal publication sync includes CV, citations and aliases but no GPU or physics', () => {
   const plan = planFor(['data/publications.js', 'assets/cv/CV_Seok_Young_Lee.pdf']);

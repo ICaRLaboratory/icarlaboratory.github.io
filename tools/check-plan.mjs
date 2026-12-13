@@ -1,8 +1,19 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 export const groups = ['basic', 'news', 'members', 'publications', 'teaching', 'contact', 'gallery', 'research', 'simulator', 'layout'];
+
+// Shared checks belong to pages even when more than one group selects them.
+const dedicated = ['simulator', 'layout'];
+export function browserWorkers(plan) {
+  return ['pages', ...dedicated.filter(name => plan.includes(name))];
+}
+
+export function runsSuite(plan, worker, names) {
+  const owner = names.length === 1 && dedicated.includes(names[0]) ? names[0] : 'pages';
+  return (worker === 'all' || worker === owner) && names.some(name => plan.includes(name));
+}
 
 // Include consumers as well as the edited page. Unknown paths are never silently skipped.
 const rules = [
@@ -47,8 +58,12 @@ export function githubPlan(event, payload, diff = changedSince) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const paths = process.argv.slice(2);
-  const plan = paths.length === 1 && paths[0] === '--github'
+  const ci = paths.length === 1 && paths[0] === '--github';
+  const plan = ci
     ? githubPlan(process.env.GITHUB_EVENT_NAME, JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8')))
     : planFor(paths);
+  if (ci && process.env.GITHUB_OUTPUT) {
+    appendFileSync(process.env.GITHUB_OUTPUT, `workers=${JSON.stringify(browserWorkers(plan))}\n`);
+  }
   console.log(plan.join(','));
 }

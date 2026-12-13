@@ -23,6 +23,13 @@ the tested HEAD. Both old and new paths count on rename. Shared JS/CSS, unknown
 paths, missing or empty comparisons and **Actions → Site checks → Run workflow**
 select all groups. `tools/run-browser-checks.mjs` also defaults to all groups.
 
+GitHub runs the page checks on one worker and schedules separate `simulator`
+and `layout` workers only if those groups are selected. Shared suites run once,
+on `pages`. Failure in one worker does not cancel the others. Each worker must
+pass, and failures are included in the workflow annotations. Locally, leave
+`CHECK_WORKER` unset to run the full selection or set it to a single scheduled
+worker name to reproduce that job with the same `CHECK_GROUPS`.
+
 | Changes | Additional coverage |
 | --- | --- |
 | `data/news.js` | dated news links and arrow policy |
@@ -93,7 +100,7 @@ dates and original English facts are preserved. The old always-Korean extra addr
 assertion now checks the selected address’s effective language. Shared footer and
 navigation language policy remains unchanged.
 `korean-label-interactions.mjs` checks shared 13px Pretendard semibold contact, degree and manager labels in both languages (including untranslated ORCID/Scholar labels), compact spacing, original capitalization, non-overlapping values, viewport fit and stable typography after language switching. It also checks 16px semibold Members section headings and the graduate/undergraduate Open position cards, their order, bilingual roles and email destinations. Recruitment cards remain separate from actual member records and counts.
-`chip-consistency-interactions.mjs` checks shared Research/Members outlines without arrows, Contact single-row layout at roomy widths, matching chip heights and identical email-based hover motion with provider colors preserved. Narrow screens wrap.
+`chip-consistency-interactions.mjs` checks shared Research/Members outlines without arrows and matching Contact hover motion with provider colors preserved. The Contact map-link checks own chip geometry and single-row placement at roomy widths.
 `link-arrow-interactions.mjs` checks existing link arrows across all pages in KO/EN at mobile/desktop widths: internal destinations use →, external destinations (including mailto) use ↗. Links without arrows and directional controls are left unchanged; the Join us email remains keyboard-focusable with a decorative SVG.
 `contact-map-links-interactions.mjs` checks the Naver/Kakao/Google chips in KO/EN at mobile/desktop widths: destination URLs, new-tab security, keyboard order, target sizes and unchanged email/map embed. The full accessibility suite covers chip text contrast. Naver place 1030806564 was verified as 세종대학교 대양AI센터; Kakao uses the documented named-coordinate link format and the existing site coordinates.
 `member-navigation-interactions.mjs` checks the four Members section chips in KO/EN at mobile/desktop widths, native Enter focus transfer and next-Tab entry, sticky-header clearance, fragment reload and preservation of all cards.

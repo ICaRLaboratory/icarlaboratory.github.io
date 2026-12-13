@@ -27,6 +27,15 @@ async function samePhoto(page, before, after) {
   }, [before, after].map(bytes => bytes.toString('base64')));
 }
 
+async function capturePhoto(img) {
+  await img.evaluate(async el => {
+    await el.decode();
+    await document.fonts.ready;
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
+  return img.screenshot({ animations: 'disabled' });
+}
+
 // Native clicks exercise browser selection; synthetic clicks do not.
 export async function runLightboxChecks(browser, base) {
   const results = [];
@@ -37,23 +46,23 @@ export async function runLightboxChecks(browser, base) {
   try {
     for (const file of ['gallery.html', 'index.html', 'research.html']) {
       await page.goto(`${base}/${file}`, { waitUntil: 'domcontentloaded' });
+      // Avoid capturing a fixed dialog while the page is still scrolling behind it.
+      await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; });
       await page.locator(file === 'gallery.html' ? '.shot' : '.card__zoom').first().click();
       const img = page.locator('#lightbox img');
       await page.waitForFunction(() => document.querySelector('#lightbox img').hasAttribute('src'));
-      await img.evaluate(el => el.decode());
       const original = await img.getAttribute('src');
-      const beforePixels = await img.screenshot();
+      const beforePixels = await capturePhoto(img);
       const countInSet = file === 'gallery.html'
         ? await page.locator('.album').first().locator('.shot').count()
         : await page.locator(file === 'index.html' ? '#areas .card__zoom' : '#areas-full .card__zoom').count();
       await page.locator('.lightbox__nav--next').click({ clickCount: countInSet, delay: 15 });
       await page.waitForFunction(src => document.querySelector('#lightbox img').getAttribute('src') === src &&
         document.querySelector('#lightbox figure').getAttribute('aria-busy') !== 'true', original);
-      await img.evaluate(el => el.decode());
-      check(`${file}: rapid round-trip preserves image brightness`, await samePhoto(page, beforePixels, await img.screenshot()));
+      check(`${file}: rapid round-trip preserves image brightness`, await samePhoto(page, beforePixels, await capturePhoto(img)));
       if (file === 'gallery.html') {
         await img.evaluate(el => { el.style.filter = 'brightness(0.85)'; });
-        check('Gallery comparison detects an actual brightness change', !await samePhoto(page, beforePixels, await img.screenshot()));
+        check('Gallery comparison detects an actual brightness change', !await samePhoto(page, beforePixels, await capturePhoto(img)));
         await img.evaluate(el => el.style.removeProperty('filter'));
       }
       for (const side of ['next', 'prev']) {

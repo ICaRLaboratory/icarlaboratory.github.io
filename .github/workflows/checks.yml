@@ -13,6 +13,9 @@ jobs:
   checks:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    outputs:
+      groups: ${{ steps.plan.outputs.groups }}
+      workers: ${{ steps.plan.outputs.workers }}
     steps:
       - name: Check out source without persisting credentials
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -73,17 +76,42 @@ jobs:
           python3 tools/check-font-coverage.py
           python3 -m unittest discover -s tests -p test_font_loading.py -v
 
+  browser:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        worker: ${{ fromJSON(needs.checks.outputs.workers) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.12'
+
       - name: Install development-only Chromium checks outside the site
         shell: bash
         run: |
           npm install --prefix "$RUNNER_TEMP/icar-browser" --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.63.0 axe-core@4.13.0
           node "$RUNNER_TEMP/icar-browser/node_modules/playwright/cli.js" install --with-deps chromium
 
-      - name: Run home navigation and selected browser checks
+      - name: Check home navigation
+        if: matrix.worker == 'pages'
         env:
-          CHECK_GROUPS: ${{ steps.plan.outputs.groups }}
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/icar-browser/node_modules/playwright/index.mjs
+        run: node --test tests/home-actions.test.mjs
+
+      - name: Run selected browser checks
+        env:
+          CHECK_GROUPS: ${{ needs.checks.outputs.groups }}
+          CHECK_WORKER: ${{ matrix.worker }}
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/icar-browser/node_modules/playwright/index.mjs
           AXE_SCRIPT: ${{ runner.temp }}/icar-browser/node_modules/axe-core/axe.min.js
-        run: |
-          node --test tests/home-actions.test.mjs
-          node tools/run-browser-checks.mjs
+        run: node tools/run-browser-checks.mjs
