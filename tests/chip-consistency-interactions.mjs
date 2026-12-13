@@ -36,14 +36,33 @@ export async function runChipConsistencyChecks(browser, base) {
       assert.equal(await year.getAttribute('aria-pressed'), 'true');
       assert.equal(await year.evaluate(el => el === document.activeElement), true);
       await page.goto(`${base}/contact.html?lang=${lang}`);
-      await page.evaluate(() => document.fonts.ready);
+      // The reveal moves the entire row. Aim only after the parent and fonts settle.
+      await page.locator('#contactlinks').evaluate(async row => {
+        row.scrollIntoView({ block: 'center', behavior: 'instant' });
+        await document.fonts.ready;
+      });
+      await page.waitForFunction(() => {
+        const parent = document.querySelector('#contactlinks').closest('[data-reveal]');
+        return getComputedStyle(parent).transform === 'none' && getComputedStyle(parent).opacity === '1';
+      }, null, { timeout: 5000 });
       const links = page.locator('#contactlinks a');
       // Geometry is checked alongside destinations in contact-map-links-interactions.mjs.
       for (const link of await links.all()) {
-        const background = await link.evaluate(el=>getComputedStyle(el).backgroundColor);
-        await link.hover();
-        await page.waitForFunction(el=>getComputedStyle(el).opacity==='0.86' && getComputedStyle(el).transform==='matrix(1, 0, 0, 1, 0, -2)', await link.elementHandle());
-        assert.equal(await link.evaluate(el=>getComputedStyle(el).backgroundColor), background, 'Keep provider color on hover');
+        const background = await link.evaluate(el => getComputedStyle(el).backgroundColor);
+        const hover = async () => {
+          await link.hover();
+          return link.evaluate(async el => {
+            await new Promise(resolve => requestAnimationFrame(resolve));
+            await Promise.allSettled(el.getAnimations().map(a => a.finished));
+            const s = getComputedStyle(el);
+            return { active: el.matches(':hover'), opacity: s.opacity, transform: s.transform, background: s.backgroundColor };
+          });
+        };
+        let state = await hover();
+        // A late layout shift can move the target away from the stationary pointer.
+        if (!state.active) state = await hover();
+        assert.deepEqual(state, { active: true, opacity: '0.86', transform: 'matrix(1, 0, 0, 1, 0, -2)', background },
+          `Hover on ${await link.innerText()}: ${JSON.stringify(state)}`);
         await page.mouse.move(0,0);
       }
       results.push({name:`Consistent navigation and Contact chips ${width}px ${lang}`,pass:true});

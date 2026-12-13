@@ -61,7 +61,8 @@ export async function runSimStateChecks(browser, base) {
   });
   const open = async (reducedMotion = 'no-preference') => {
     await page.emulateMedia({ reducedMotion });
-    await page.goto(`${base}/research.html`, { waitUntil: 'load' });
+    // SIM.boot runs at DOMContentLoaded. Loading every image is not a model action.
+    await page.goto(`${base}/research.html`, { waitUntil: 'domcontentloaded', timeout: 30000 });
     await page.locator('#sim-track-play').waitFor();
   };
   const state = id => page.evaluate(id => ({ ...window.__simStates[id] }), id);

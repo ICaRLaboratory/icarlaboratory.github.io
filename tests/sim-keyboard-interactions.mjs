@@ -16,7 +16,7 @@ export async function runSimKeyboardChecks(browser, base) {
     catch (error) { results.push({ name, pass: false, error: error.message }); }
   }
   async function open(spec) {
-    await page.goto(`${base}/research.html`, { waitUntil: 'load' });
+    await page.goto(`${base}/research.html`, { waitUntil: 'domcontentloaded', timeout: 30000 });
     await page.locator(`#simtab-${spec.tab}`).click();
     if (spec.law) await page.locator(`#sim-track-law [data-value="${spec.law}"]`).click();
     const group = page.locator(`#${spec.id}`);
