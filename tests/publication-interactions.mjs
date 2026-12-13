@@ -1,5 +1,12 @@
 import assert from 'node:assert/strict';
 
+// pushState can finish before Playwright receives its navigation event.
+async function filterURL(page, expected) {
+  await page.waitForURL(url => Object.entries(expected).every(([key, value]) =>
+    url.searchParams.get(key) === value), { timeout: 2500 });
+  return new URL(page.url());
+}
+
 export async function runPublicationChecks(browser, base) {
   const results = [];
   const check = async (name, test) => {
@@ -44,7 +51,7 @@ export async function runPublicationChecks(browser, base) {
       await search.fill(name);
       assert.deepEqual((await titles.allTextContents()).sort(), expected, name);
       assert.ok((await citations.allTextContents()).every(text => text.includes('S. Y. Lee')));
-      assert.equal(new URL(page.url()).searchParams.get('q'), name);
+      await filterURL(page, { q: name });
     }
     const paper = await page.evaluate(() => CONFERENCE_PAPERS.find(p => p.authors.includes('S. Y. Lee')));
     await search.fill(`이석영 ${paper.title}`);
@@ -53,6 +60,58 @@ export async function runPublicationChecks(browser, base) {
     await page.reload();
     assert.deepEqual(await titles.allTextContents(), [paper.title]);
     assert.equal(await search.inputValue(), `이석영 ${paper.title}`);
+  });
+  await check('Members and alumni match a single byline entry, not fragments from the DOI or another author', async page => {
+    const cases = [
+      ['이진웅', 'Jin Woong Lee', 'J. W. Lee'], ['노재민', 'Jae Min Rho', 'J. M. Rho'],
+      ['박순진', 'Sun Gene Park', 'S. G. Park'], ['서동희', 'Dong Hee Seo', 'D. H. Seo'],
+      ['안혁모', 'Hyuk Mo An', 'H. M. An'],
+    ];
+    const [journals, conferences] = await page.evaluate(() => [JOURNAL_PAPERS, CONFERENCE_PAPERS]);
+    const papers = [...journals, ...conferences];
+    const hasAuthor = (paper, name) => paper.authors.replaceAll('*', '').split(/, | and /)
+      .some(part => part.replace(/^and /, '') === name);
+    const search = page.locator('#pubsearch');
+    const titles = page.locator('#publist .pub__title');
+    for (const names of cases) {
+      const expected = papers.filter(p => hasAuthor(p, names[2])).map(p => p.title).sort();
+      assert.ok(expected.length);
+      for (const name of names) {
+        await search.fill(name);
+        assert.deepEqual((await titles.allTextContents()).sort(), expected, name);
+        assert.deepEqual(await page.locator('#publist .pub__authors mark').allTextContents(), expected.map(() => names[2]));
+      }
+    }
+    await search.fill('이진웅 Hyuk Mo An sliding');
+    await page.locator('[data-set="journal"]').click();
+    await page.locator('#pubyear').selectOption('2024');
+    await page.locator('[data-lang="ko"]').click();
+    await page.reload();
+    assert.equal(await search.inputValue(), '이진웅 Hyuk Mo An sliding');
+    assert.deepEqual((await titles.allTextContents()).sort(), journals.filter(p => p.year === 2024 &&
+      hasAuthor(p, 'J. W. Lee') && hasAuthor(p, 'H. M. An') &&
+      /sliding/i.test([p.title, p.authors, p.venue, p.doi].join(' '))).map(p => p.title).sort());
+  });
+  await check('H-infinity aliases highlight original titles and preserve input, URL and filters', async page => {
+    const search = page.locator('#pubsearch');
+    const titles = page.locator('#publist .pub__title');
+    await search.fill('H∞');
+    const expected = await titles.allTextContents();
+    assert.ok(expected.length);
+    for (const word of ['Hinf', 'H-INFINITY', 'hinf']) {
+      await search.fill(word);
+      assert.deepEqual(await titles.allTextContents(), expected);
+      assert.equal(await titles.locator('mark').first().innerText(), 'H∞');
+      await page.reload();
+      assert.equal(await search.inputValue(), word);
+      assert.deepEqual(await titles.allTextContents(), expected);
+    }
+    await search.fill('이석영 hinf Markovian');
+    await page.locator('#pubyear').selectOption('2026');
+    await page.reload();
+    assert.deepEqual(await titles.allTextContents(), expected.filter(t => /Markovian/.test(t)));
+    await search.fill('Hinfxyz');
+    assert.equal(await titles.count(), 0);
   });
   await check('Publication year intersects type and venue search; empty results and reset retain focus', async page => {
     const paper = await page.evaluate(() => [...JOURNAL_PAPERS, ...CONFERENCE_PAPERS].find(p => p.domestic));
@@ -86,12 +145,12 @@ export async function runPublicationChecks(browser, base) {
     await page.evaluate(() => history.replaceState({ external: { kept: true } }, '', location.href));
     const search = page.getByRole('searchbox', { name: 'Search publications' });
     await search.fill(paper.title);
-    let url = new URL(page.url());
+    let url = await filterURL(page, { q: paper.title });
     assert.equal(url.searchParams.get('q'), paper.title);
     assert.equal(url.searchParams.get('type'), null);
     await page.getByLabel('Year', { exact: true }).selectOption(String(paper.year));
     await page.getByRole('button', { name: 'Conference', exact: true }).click();
-    url = new URL(page.url());
+    url = await filterURL(page, { type: 'conference', year: String(paper.year) });
     assert.equal(url.searchParams.get('year'), String(paper.year));
     assert.equal(url.searchParams.get('lang'), 'en');
     assert.equal(url.searchParams.get('campaign'), 'lab');
@@ -106,7 +165,7 @@ export async function runPublicationChecks(browser, base) {
     await page.goForward();
     assert.equal(await page.locator('[data-set="conference"]').getAttribute('aria-pressed'), 'true');
     await page.getByRole('button', { name: 'Reset filters' }).click();
-    url = new URL(page.url());
+    url = await filterURL(page, { q: null, type: null, year: null });
     for (const key of ['q', 'year', 'type']) assert.equal(url.searchParams.has(key), false);
     assert.equal(url.searchParams.get('campaign'), 'lab');
     assert.equal(url.hash, '#main');
@@ -122,13 +181,13 @@ export async function runPublicationChecks(browser, base) {
     assert.equal(await page.locator('[data-set="conference"]').getAttribute('aria-pressed'), 'true');
     assert.equal(await page.getByLabel('Year', { exact: true }).inputValue(), String(paper.year));
     await page.locator('[data-lang="ko"]').click();
-    url = new URL(page.url());
+    url = await filterURL(page, { lang: 'ko' });
     assert.equal(url.searchParams.get('q'), paper.title);
     assert.equal(url.searchParams.get('type'), 'conference');
     assert.equal(url.searchParams.get('lang'), 'ko');
     assert.equal(url.hash, '#main');
     await page.getByRole('button', { name: 'All', exact: true }).click();
-    assert.equal(new URL(page.url()).searchParams.getAll('type').length, 1);
+    assert.equal((await filterURL(page, { type: 'all' })).searchParams.getAll('type').length, 1);
   });
   await check('Publication helper prose follows language while accessible controls fit mobile', async page => {
     await page.setViewportSize({ width: 320, height: 800 });
@@ -192,7 +251,7 @@ export async function runPublicationChecks(browser, base) {
     const original = page.url();
     await page.getByRole('searchbox', { name: 'Search publications' }).fill('robot');
     await page.locator('[data-lang="en"]').click();
-    const english = page.url();
+    const english = (await filterURL(page, { lang: 'en', q: 'robot' })).href;
     await page.goBack();
     assert.equal(page.url(), original);
     assert.equal(await page.locator('[data-lang="ko"]').getAttribute('aria-pressed'), 'true');
@@ -218,7 +277,7 @@ export async function runPublicationChecks(browser, base) {
       assert.ok(expected.length > 0, 'Query exercises known matching real publication data');
       assert.deepEqual((await page.locator('#publist .pub__title').allTextContents()).map(s => s.trim()).sort(), expected);
       assert.equal(await search.evaluate(el => el === document.activeElement), true);
-      assert.equal(new URL(page.url()).searchParams.get('q'), query, 'Whitespace normalization is search-only; preserve the entered URL query');
+      await filterURL(page, { q: query });
     }
     await search.fill('contactless jo electronics no-such-token');
     assert.equal(await page.locator('#publist .pub').count(), 0, 'Every token must match, not any token');
@@ -266,7 +325,7 @@ export async function runPublicationChecks(browser, base) {
     assert.equal(await search.inputValue(), '');
     assert.equal(await year.inputValue(), '');
     assert.equal(await page.locator('[data-set="all"]').getAttribute('aria-pressed'), 'true');
-    const url = new URL(page.url());
+    const url = await filterURL(page, { q: null, type: null, year: null });
     assert.deepEqual(url.searchParams.getAll('keep'), ['a', 'b']);
     assert.equal(url.hash, '#main');
     assert.deepEqual(await page.evaluate(() => history.state), { marker: 'tokens' });
@@ -361,7 +420,7 @@ export async function runPublicationChecks(browser, base) {
       await page.locator('#pubsearch').fill(query);
       assert.equal(await page.locator('#publist .pub').count(), 1, query);
       assert.ok(await page.locator('#publist .pub__doi mark').count() > 0);
-      assert.equal(new URL(page.url()).searchParams.get('q'), query);
+      await filterURL(page, { q: query });
       await page.reload();
       assert.equal(await page.locator('#publist .pub').count(), 1);
     }
@@ -375,18 +434,26 @@ export async function runPublicationChecks(browser, base) {
     await search.fill('robot');
     await page.locator('#pubyear').focus();
     await search.fill('control');
+    await filterURL(page, { q: 'control' });
     await page.goBack();
+    await filterURL(page, { q: 'robot' });
     assert.equal(await search.inputValue(), 'robot');
     await search.fill('adaptive');
-    const branch = page.url();
+    const branch = (await filterURL(page, { q: 'adaptive' })).href;
     await page.goForward();
     assert.equal(page.url(), branch, 'New editing discards the old Forward branch');
+    const entries = await page.evaluate(() => history.length);
     await search.press('Enter');
     await search.fill('tracking');
+    await filterURL(page, { q: 'tracking' });
+    assert.equal(await page.evaluate(() => history.length), entries + 1, 'Enter starts a new search history entry');
     await page.goBack();
+    await filterURL(page, { q: 'adaptive' });
     assert.equal(await search.inputValue(), 'adaptive');
     await page.goForward();
+    await filterURL(page, { q: 'tracking' });
     await search.fill('');
+    await filterURL(page, { q: null });
     assert.equal(await page.locator('#publist .pub').count(), await page.evaluate(() => JOURNAL_PAPERS.length + CONFERENCE_PAPERS.length));
     await page.reload();
     assert.equal(await search.inputValue(), '');

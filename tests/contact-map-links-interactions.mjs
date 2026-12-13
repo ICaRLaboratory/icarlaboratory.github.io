@@ -20,10 +20,12 @@ export async function runContactMapLinkChecks(browser, base) {
         for (const t of targets) { assert.equal(t.target, '_blank'); assert.match(t.rel, /noopener/); }
         await page.evaluate(() => document.fonts.ready);
         const chips = page.locator('#contactlinks .contact-chip');
+        assert.equal(await chips.count(), 4);
         const firstBox = await chips.first().boundingBox();
         for (const chip of await chips.all()) {
           const box = await chip.boundingBox();
           assert.equal(box.height, 38, 'Contact chips should be compact');
+          if (width >= 768) assert.ok(Math.abs(box.y - firstBox.y) < 1, 'Email and maps share a row');
           assert.ok(Math.abs(box.width - firstBox.width) < 1, 'All four chip widths should match');
           assert.ok(box.width >= 44 && box.x >= 0 && box.x + box.width <= width);
         }

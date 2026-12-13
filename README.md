@@ -34,7 +34,7 @@
 논문은 비공개 `advisor-cv` 저장소의 `data/publications.json`에서 한 번만 편집합니다. 이 사이트의 `data/publications.js`는 생성 결과이며 직접 수정하지 않습니다. 같은 데이터에서 CV 논문 부분과 PDF를 생성해 기존 `assets/cv/CV_Seok_Young_Lee.pdf`도 함께 갱신합니다.
 
 ```bash
-# ORCID 변경 후보 조회: 데이터를 덮어쓰거나 삭제하지 않음
+# ORCID 변경 및 기존 In Press 논문의 권·쪽 등록 후보 조회 (읽기 전용)
 python3 /home/lsy/advisor-cv/tools/publications.py audit
 
 # 공통 데이터를 검증·편집한 뒤 웹·CV 동시 생성
@@ -47,16 +47,19 @@ python3 /home/lsy/advisor-cv/tools/publications.py check --site "$PWD"
 위 명령은 이 홈페이지 저장소 루트에서 실행합니다. 비공개 저장소의 README에 데이터 필드, 저자 전체·약식 표기, CV 수록·SCIE/ESCI·JCR 기준, PDF 빌드·검수 방법을 정리해 두었습니다.
 
 - 제목·저자 순서·교신저자·게재 정보·DOI는 출판사/Crossref 기준으로 확인합니다. In Press 상태와 온라인 공개일을 정식 권·호 정보로 오인하지 않습니다.
+- `audit` 결과의 `in_press`에서 `review` 후보를 확인합니다. 정식 발행 정보가 확인되면 공통 원본의 연월·게재 정보·근거를 갱신하고 `sync` → `check` 순서로 실행합니다. `check`는 원본과 생성 파일의 일치 여부를 검사하며 외부 서지 변경을 조회하지 않습니다.
 - 월 표기(`Oct. 2026` 등)는 최신순 정렬에 사용됩니다. 데이터가 같으면 생성 파일을 다시 쓰거나 PDF를 불필요하게 재빌드하지 않습니다.
 - 홈페이지가 전체 논문 목록이고 CV는 그 부분집합입니다. CV에 있는 논문은 반드시 홈페이지에도 있어야 하며(생성기가 검사), 국내 논문·학술대회처럼 홈페이지에만 있는 항목을 CV에 임의로 추가하지 않습니다. DOI가 없는 발표는 링크 없이 표시됩니다.
 - `S. Y. Lee` 강조, 논문 수·연도별 목록, Home 최근 논문은 생성된 데이터로 자동 갱신됩니다.
 - Publications의 기본값과 필터 초기화 상태는 **All**입니다. 검색은 제목·저자·학술지·학술대회명·DOI를 대상으로 하며, 직접 선택한 유형·연도는 검색 중에도 유지됩니다.
+- `Hinf`, `H-infinity`는 검색할 때만 `H∞`로 처리합니다. 논문 표제·입력창·공유 주소에는 원래 표기를 유지합니다.
 - Research 시뮬레이터의 논문은 `data/site.js`의 `ref`에 DOI 하나 또는 표시 순서대로 DOI 배열을 지정합니다. 논문 추가만으로 인용을 바꾸지 않으며, 원 방법과 교육용 구현의 차이는 해당 모드의 설명에 적습니다.
 - 커밋 전 두 저장소의 변경사항을 확인하고 웹·CV를 함께 검수합니다. 홈페이지에는 생성된 JavaScript와 PDF만 공개하며, 비공개 TeX·공통 JSON·조회 기록은 복사하지 않습니다.
 
 ### 구성원 갱신
 
 - `data/members.js`의 `GRAD_STUDENTS`, `UNDERGRAD_STUDENTS`, `ALUMNI`에서 관리합니다.
+- 논문 저자인 구성원에게는 인용문에 쓰인 약자를 `byline`에 별표 없이 적습니다(예: `J. W. Lee`). 한국어 이름·영문 이름·약자 검색이 한 저자와 일치하도록 쓰는 값입니다. 동명이인이나 동일 약자가 있으면 DOI별 저자를 확인하고, 약자만으로 구분되지 않으면 연결을 보류합니다.
 - 학위·연구 주제는 파일 상단의 `DEG`, `TOPIC` 상수를 사용합니다.
 - Contact와 Members 본문은 선택한 언어의 이름·주소·위치·소속·직함·학위만 표시합니다. `nameEn`/`nameKo`를 함께 관리하되 화면에 병기하지 않으며, 한국어 이름이 없으면 영문 이름을 사용합니다. 학위·직함·이력은 `{ en, ko }` 형식으로 관리하고 연구 키워드·학위논문 제목·이메일·링크·날짜는 보존합니다.
 - 학과 공식 명칭은 **지능정보융합학과 / Department of Artificial Intelligence and Information Technology**입니다. [학과 소개](https://dept.sejong.ac.kr/aiitdpt/intro/department-introduction.do)를 기준으로 하며, 영어 명칭을 임의 번역하지 않습니다.
@@ -105,7 +108,9 @@ git diff --check
 
 위 목록 외의 JavaScript 파일을 수정했으면 해당 파일도 `node --check 파일경로`로 확인합니다.
 
-검색·메뉴·언어·갤러리·시뮬레이터·화면 배치를 수정했으면 전체 브라우저 검사를 실행합니다. Playwright 설치와 실행 명령은 [tests/README.md](tests/README.md)에 정리되어 있습니다. `tools/run-browser-checks.mjs`가 로컬 서버와 브라우저를 직접 시작하고 종료합니다.
+GitHub의 **Site checks**는 푸시·풀 리퀘스트마다 문법, 게시 안전장치, 폰트, 공지, 라이선스, 페이지 표시·한영 전환·모바일 메뉴를 검사합니다. 추가 검사는 `tools/check-plan.mjs`가 변경한 파일에 맞춰 선택합니다. 논문과 CV만 갱신하면 논문 검색·구성원·인용 경로를 검사하고 3D 장치의 정밀 검사는 생략합니다. 시뮬레이터를 변경하면 수치·기구·WebGL 검사를 포함합니다.
+
+공통 스크립트·스타일 변경, 분류되지 않은 파일, 비교 기준이 없는 경우에는 전체 검사를 실행합니다. 필요하면 **Actions → Site checks → Run workflow**에서 전체 검사를 수동 실행합니다. 이 작업 자체는 배포하지 않습니다. 실행 요약에서 선택된 검사, 통과 수, 실패 항목과 원인을 확인합니다. 로컬 실행과 검사별 범위는 [tests/README.md](tests/README.md)를 참고합니다.
 
 `publish.sh`를 수정했을 때는 다음 검사도 실행합니다. 이 검사는 임시 저장소와 로컬 원격 저장소만 사용하며 실제 홈페이지에는 푸시하지 않습니다.
 

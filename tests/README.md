@@ -7,17 +7,40 @@ values and status colors, KO/EN switching, 320/390/768/1280px viewports, and CSS
 root-font enlargement (16/24/32px and restoration). This is separate from the native
 browser font-preference checks below; neither is physical mobile OS zoom.
 
-`.github/workflows/checks.yml` runs on pushes and pull requests with read-only
+`.github/workflows/checks.yml` runs on pushes, pull requests and manual dispatch with read-only
 repository permissions and no persisted checkout credentials, deployment step,
 or repository secrets. Publishing integration tests create their own temporary
 repositories and local bare remotes; they never publish this checkout.
 
-CI checks JavaScript/Bash syntax, news unit tests, publishing safeguards,
-self-hosted font coverage and asset checksums, and the real `browser-checks.html` harness in headless
-Chromium. The harness also checks gallery strip endpoint focus, album-specific
+### Selection and diagnostics
+
+CI always checks syntax, routing, news, publishing safeguards, vendor notices,
+font coverage/checksums and Home actions. The `basic` browser group checks the
+mobile menu and the data dependencies, visible content, language switch and
+mobile width of every page, including a nested 404 with native keyboard Skip.
+`tools/check-plan.mjs` combines all changes from the pre-push SHA or PR base to
+the tested HEAD. Both old and new paths count on rename. Shared JS/CSS, unknown
+paths, missing or empty comparisons and **Actions → Site checks → Run workflow**
+select all groups. `tools/run-browser-checks.mjs` also defaults to all groups.
+
+| Changes | Additional coverage |
+| --- | --- |
+| `data/news.js` | dated news links and arrow policy |
+| Publications data and CV PDF | search, filters, profiles, member cards, citations and links |
+| Members data | cards, contact details, byline aliases and publication filters |
+| Gallery data/photos | gallery filters, lightbox, gestures, keyboard, shared chips |
+| Teaching, projects, Contact | relevant labels, links, language and typography |
+| Research simulator, vendor and apparatus code | numerical and assembly tests, controls, WebGL, fallback and camera framing |
+| Layout changes and full runs | contrast, text enlargement, print and responsive layout |
+
+The runner prints per-suite totals, individual failures and the overall count.
+GitHub's job summary shows the selection and browser results. A failed assertion,
+browser error or empty suite fails the job. The full run includes the real
+`browser-checks.html` harness in headless Chromium. It checks gallery strip endpoint focus, album-specific
 button names, and reduced-motion scrolling. `lightbox-interactions.mjs` uses
-native double/triple clicks and touch input, compares image screenshots before
-and after rapid navigation, and exercises delayed/failed image loads, Retry,
+native double/triple clicks and touch input, compares decoded screenshots before
+and after rapid navigation (at most one level in 1% of channels, with a deliberate
+darkening as a negative control), and exercises delayed/failed image loads, Retry,
 and close-during-load cleanup. Network failures in its image fixtures are
 intentional; unexpected page errors still fail the checks.
 
@@ -45,8 +68,10 @@ Publication URLs use `q`, `type` (`journal`, `conference`, `domestic`, `all`) an
 `year`. Initial selection and Reset use All. An explicitly chosen type remains
 selected while typing and after reload. Reset removes only these publication
 parameters; unrelated parameters and the fragment are preserved.
-Search requires every whitespace-separated word to match across title, authors,
-venue or DOI, ignoring case. Bare DOIs, `doi:` prefixes and DOI resolver URLs are
+Recognized advisor and member names (Korean, English and verified citation initials)
+must each match a single author. The exact tokens `Hinf` and `H-infinity` match `H∞`.
+Other whitespace-separated words must all match across title, authors, venue
+or DOI, ignoring case. Bare DOIs, `doi:` prefixes and DOI resolver URLs are
 supported; the original query remains in the input and URL. It does not add fuzzy
 or quoted-phrase syntax. Checks cover highlights across author-formatting
 boundaries, immediate visibility after search updates, editing-session history,
@@ -85,8 +110,8 @@ narrow layouts to wrap; actual text bounds are checked as well as element bounds
 The suite checks normal 16px
 text and launches Chromium with actual defaultFontSize=24/32 preferences; these
 are browser default-font checks, not page zoom or physical mobile OS settings.
-The browser suite has a 600-second overall deadline for its expanded native and
-actual WebGL checks. It reports major phases before the final assertion list.
+The browser suite has a 600-second deadline, or 900 seconds when running both
+layout and simulator checks. A timeout identifies the active suite and fails the run.
 Chromium uses software WebGL for deterministic GPU availability, with accelerated
 2D canvas disabled so synchronous legacy graph tests do not flood its GPU queue.
 Set `CHROMIUM_PATH` only when selecting a locally installed browser executable.
@@ -127,8 +152,14 @@ deps=$(mktemp -d)
 trap 'rm -rf "$deps"' EXIT
 npm install --prefix "$deps" --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.63.0 axe-core@4.13.0
 node "$deps/node_modules/playwright/cli.js" install chromium
-PLAYWRIGHT_MODULE="$deps/node_modules/playwright/index.mjs" \
-AXE_SCRIPT="$deps/node_modules/axe-core/axe.min.js" node tools/run-browser-checks.mjs
+export PLAYWRIGHT_MODULE="$deps/node_modules/playwright/index.mjs"
+export AXE_SCRIPT="$deps/node_modules/axe-core/axe.min.js"
+node --test tests/home-actions.test.mjs
+node tools/run-browser-checks.mjs
+
+# Optional focused runs (repo-relative paths; use all changed files):
+CHECK_GROUPS=basic node tools/run-browser-checks.mjs
+CHECK_GROUPS="$(node tools/check-plan.mjs data/publications.js assets/cv/CV_Seok_Young_Lee.pdf)" node tools/run-browser-checks.mjs
 ```
 
 On a fresh Linux machine, use `install --with-deps chromium` instead to install
@@ -138,7 +169,9 @@ select a different Python executable. No separately managed HTTP server is neede
 Other checks:
 
 ```bash
-node --test tests/news.test.cjs
+node --test tests/check-plan.test.mjs tests/news.test.cjs tests/vendor-notices.test.mjs
+node --test tests/research-three-state.cjs tests/engineering-renderer.test.mjs tests/robot-hardware.test.mjs tests/research-robot-assembly.test.mjs tests/engineering-camera.test.mjs
+python3 -m unittest discover -s tests -p test_simulator_link.py
 python3 -m unittest discover -s tests -p test_publish.py -v
 # Install fonttools==4.46.0 and Brotli==1.1.0 in a development Python environment.
 python3 tools/check-font-coverage.py

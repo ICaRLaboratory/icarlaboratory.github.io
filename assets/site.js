@@ -461,8 +461,11 @@ function renderPublications() {
   if (!host) return;
 
   const every = [...JOURNAL_PAPERS, ...CONFERENCE_PAPERS];
-  const advisorNames = [ADVISOR.nameEn, ADVISOR.nameKo, "S. Y. Lee"]
-    .map(name => name.toLowerCase().split(/\s+/));
+  const people = [{ ...ADVISOR, byline: "S. Y. Lee" }, ...GRAD_STUDENTS, ...UNDERGRAD_STUDENTS, ...ALUMNI];
+  const aliases = people.filter(person => person.byline).flatMap(({ nameEn, nameKo, byline }) =>
+    [nameEn, nameKo, byline].filter(Boolean).map(name => ({ parts: name.toLowerCase().split(/\s+/), byline })))
+    .sort((a, b) => b.parts.length - a.parts.length);
+  const authors = new Map(every.map(p => [p, p.authors.split(/, (?:and )?| and /).map(name => name.replace(/\*$/, ""))]));
   /* Journal and Conference split by type; Domestic is a cross-cutting view of
      the Korean-venue papers, which also appear under their own type. */
   const sets = {
@@ -491,16 +494,22 @@ function renderPublications() {
     const words = (query.match(/\S+/g) || []).map(token =>
       token.replace(/^https?:\/\/(?:dx\.)?doi\.org\/(?=10\.)/, ""));
     const tokens = [];
-    let byAdvisor = false;
+    const bylines = new Set();
     for (let i = 0; i < words.length;) {
-      const name = advisorNames.find(parts => parts.every((part, j) => part === words[i + j]));
-      if (name) { byAdvisor = true; i += name.length; }
-      else tokens.push(words[i++]);
+      const alias = aliases.find(({ parts }) => parts.every((part, j) => part === words[i + j]));
+      if (alias) {
+        bylines.add(alias.byline);
+        i += alias.parts.length;
+      } else {
+        const word = words[i++];
+        tokens.push(word === "hinf" || word === "h-infinity" ? "h∞" : word);
+      }
     }
+    const requiredAuthors = [...bylines];
     const papers = sets[type].filter((p) => {
       const text = [p.title, p.authors, p.venue, p.doi || ""].join(" ").toLowerCase();
       return (!yearSelect.value || String(p.year) === yearSelect.value) &&
-        (!byAdvisor || /\bS\. Y\. Lee\b/.test(p.authors)) &&
+        requiredAuthors.every(name => authors.get(p).includes(name)) &&
         tokens.every((token) => text.includes(token));
     });
     $("#pubresults").textContent = `${papers.length} ${papers.length === 1 ? "publication" : "publications"}`;
@@ -516,7 +525,7 @@ function renderPublications() {
           <ol class="pub-list">${papers.map(pubRow).join("")}</ol>
         </section>`)
       .join("");
-    highlightPublicationMatches(host, byAdvisor ? [...tokens, "S. Y. Lee"] : tokens);
+    highlightPublicationMatches(host, [...tokens, ...requiredAuthors]);
     if (firstDraw) initReveal();
     else $$("[data-reveal]", host).forEach(el => el.removeAttribute("data-reveal"));
     firstDraw = false;

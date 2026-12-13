@@ -3,6 +3,7 @@ name: Site checks
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 # This workflow checks files only. It never deploys or publishes the site.
 permissions:
@@ -11,12 +12,13 @@ permissions:
 jobs:
   checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Check out source without persisting credentials
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -41,8 +43,21 @@ jobs:
           done < <(git ls-files -z)
           git diff --check
 
-      - name: Run news and simulator state unit tests
-        run: node --test tests/news.test.cjs tests/research-three-state.cjs tests/engineering-renderer.test.mjs tests/robot-hardware.test.mjs tests/research-robot-assembly.test.mjs tests/engineering-camera.test.mjs
+      - name: Select checks for this change (manual runs include all groups)
+        id: plan
+        run: |
+          groups=$(node tools/check-plan.mjs --github)
+          echo "groups=$groups" >> "$GITHUB_OUTPUT"
+          echo "Selected checks: $groups" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check routing and news
+        run: node --test tests/check-plan.test.mjs tests/news.test.cjs
+
+      - name: Run simulator numerical and apparatus tests
+        if: contains(steps.plan.outputs.groups, 'simulator')
+        run: |
+          node --test tests/research-three-state.cjs tests/engineering-renderer.test.mjs tests/robot-hardware.test.mjs tests/research-robot-assembly.test.mjs tests/engineering-camera.test.mjs
+          python3 -m unittest discover -s tests -p test_simulator_link.py
 
       - name: Verify embedded renderer licenses and notice manifest
         run: node --test tests/vendor-notices.test.mjs
@@ -64,8 +79,11 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/icar-browser" --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.63.0 axe-core@4.13.0
           node "$RUNNER_TEMP/icar-browser/node_modules/playwright/cli.js" install --with-deps chromium
 
-      - name: Run the real browser harness (runner manages local HTTP server)
+      - name: Run home navigation and selected browser checks
         env:
+          CHECK_GROUPS: ${{ steps.plan.outputs.groups }}
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/icar-browser/node_modules/playwright/index.mjs
           AXE_SCRIPT: ${{ runner.temp }}/icar-browser/node_modules/axe-core/axe.min.js
-        run: node tools/run-browser-checks.mjs
+        run: |
+          node --test tests/home-actions.test.mjs
+          node tools/run-browser-checks.mjs

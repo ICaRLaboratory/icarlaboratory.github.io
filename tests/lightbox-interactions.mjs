@@ -1,3 +1,32 @@
+// Chromium may round channels differently on two captures even without a click.
+// Compare decoded pixels, not PNG encoding. Fail on larger or systematic changes.
+async function samePhoto(page, before, after) {
+  if (before.equals(after)) return true;
+  return page.evaluate(async images => {
+    const [a, b] = await Promise.all(images.map(async src => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${src}`;
+      await img.decode();
+      return img;
+    }));
+    if (a.width !== b.width || a.height !== b.height) return false;
+    const ctx = new OffscreenCanvas(a.width, a.height).getContext('2d', { willReadFrequently: true });
+    const pixels = image => {
+      ctx.clearRect(0, 0, a.width, a.height);
+      ctx.drawImage(image, 0, 0);
+      return ctx.getImageData(0, 0, a.width, a.height).data;
+    };
+    const left = pixels(a), right = pixels(b);
+    let changed = 0;
+    for (let i = 0; i < left.length; i++) {
+      const delta = Math.abs(left[i] - right[i]);
+      if (delta > 1) return false;
+      if (delta) changed++;
+    }
+    return changed <= left.length * 0.01;
+  }, [before, after].map(bytes => bytes.toString('base64')));
+}
+
 // Native clicks exercise browser selection; synthetic clicks do not.
 export async function runLightboxChecks(browser, base) {
   const results = [];
@@ -21,7 +50,12 @@ export async function runLightboxChecks(browser, base) {
       await page.waitForFunction(src => document.querySelector('#lightbox img').getAttribute('src') === src &&
         document.querySelector('#lightbox figure').getAttribute('aria-busy') !== 'true', original);
       await img.evaluate(el => el.decode());
-      check(`${file}: rapid round-trip preserves image brightness`, beforePixels.equals(await img.screenshot()));
+      check(`${file}: rapid round-trip preserves image brightness`, await samePhoto(page, beforePixels, await img.screenshot()));
+      if (file === 'gallery.html') {
+        await img.evaluate(el => { el.style.filter = 'brightness(0.85)'; });
+        check('Gallery comparison detects an actual brightness change', !await samePhoto(page, beforePixels, await img.screenshot()));
+        await img.evaluate(el => el.style.removeProperty('filter'));
+      }
       for (const side of ['next', 'prev']) {
         for (const count of [2, 3]) {
           await page.locator(`.lightbox__nav--${side}`).click({ clickCount: count, delay: 15 });

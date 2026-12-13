@@ -8,6 +8,7 @@
    generated monogram instead. Drop files in assets/img/.
    `nameEn` / `nameKo` follow the selected language; a missing Korean name falls back to English.
    `scholar` and `orcid` are optional; each prints as a link on the card.
+   `byline` is the verified short author name used by publication search.
    ORCIDs came from the authors' own records on their papers (via Crossref).
    Emails use " at " instead of "@" to slow down scrapers.
    --------------------------------------------------------------- */
@@ -27,6 +28,7 @@ const TOPIC = {
 const GRAD_STUDENTS = [
   {
     nameEn: "Jin Woong Lee",
+    byline: "J. W. Lee",
     nameKo: "이진웅",
     scholar: "https://scholar.google.com/citations?user=CdS5ZDsAAAAJ",
     orcid: "0009-0008-5503-241X",
@@ -39,6 +41,7 @@ const GRAD_STUDENTS = [
   },
   {
     nameEn: "Jae Min Rho",
+    byline: "J. M. Rho",
     nameKo: "노재민",
     scholar: "https://scholar.google.com/citations?user=XMcAejEAAAAJ",
     orcid: "0009-0002-3284-338X",
@@ -50,6 +53,7 @@ const GRAD_STUDENTS = [
   },
   {
     nameEn: "Sun Gene Park",
+    byline: "S. G. Park",
     nameKo: "박순진",
     scholar: "https://scholar.google.com/citations?user=fUIa0hIAAAAJ",
     orcid: "0009-0000-5533-0259",
@@ -70,6 +74,7 @@ const UNDERGRAD_STUDENTS = [
 const ALUMNI = [
   {
     nameEn: "Dong Hee Seo",
+    byline: "D. H. Seo",
     nameKo: "서동희",
     cvUrl: "https://dhseo0608.github.io/",
     orcid: "0009-0002-3701-7431",
@@ -81,6 +86,7 @@ const ALUMNI = [
   },
   {
     nameEn: "Hyuk Mo An",
+    byline: "H. M. An",
     nameKo: "안혁모",
     orcid: "0009-0001-3644-9235",
     scholar: "https://scholar.google.com/citations?user=glYKbbUAAAAJ",

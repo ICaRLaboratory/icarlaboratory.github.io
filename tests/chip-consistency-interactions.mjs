@@ -38,10 +38,7 @@ export async function runChipConsistencyChecks(browser, base) {
       await page.goto(`${base}/contact.html?lang=${lang}`);
       await page.evaluate(() => document.fonts.ready);
       const links = page.locator('#contactlinks a');
-      assert.equal(await links.count(), 4);
-      const boxes = await links.evaluateAll(ns => ns.map(n => {const b=n.getBoundingClientRect();return {height:b.height,top:b.top,left:b.left,right:b.right};}));
-      for (const b of boxes) { assert.equal(b.height, boxes[0].height); assert.ok(b.left>=0 && b.right<=width && b.height===38); }
-      if (width >= 768) for (const b of boxes) assert.ok(Math.abs(b.top-boxes[0].top)<1, 'Email and maps share a row');
+      // Geometry is checked alongside destinations in contact-map-links-interactions.mjs.
       for (const link of await links.all()) {
         const background = await link.evaluate(el=>getComputedStyle(el).backgroundColor);
         await link.hover();

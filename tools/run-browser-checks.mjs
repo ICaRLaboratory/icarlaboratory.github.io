@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Development-only: PLAYWRIGHT_MODULE points to a temporary install's index.mjs.
 import { spawn } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
+import { appendFile, readFile } from 'node:fs/promises';
+import { groups } from './check-plan.mjs';
+import { runPageDataChecks } from '../tests/page-data-interactions.mjs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -32,15 +34,22 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const python = process.env.PYTHON || 'python3';
 const modulePath = process.env.PLAYWRIGHT_MODULE;
 const { chromium } = await import(modulePath ? pathToFileURL(resolve(modulePath)).href : 'playwright');
+const selected = new Set(process.env.CHECK_GROUPS?.split(',') ?? groups);
+if (!selected.has('basic') || [...selected].some(group => !groups.includes(group))) {
+  throw new Error('Invalid CHECK_GROUPS: use tools/check-plan.mjs or omit it for a full run.');
+}
+const includes = (...names) => names.some(name => selected.has(name));
 const axePath = process.env.AXE_SCRIPT;
-if (!axePath) throw new Error('Set AXE_SCRIPT to the development-only axe-core/axe.min.js path (see tests/README.md).');
-const axeSource = await readFile(axePath, 'utf8');
+if (includes('layout') && !axePath) throw new Error('Set AXE_SCRIPT for the full layout checks (see tests/README.md).');
+const axeSource = includes('layout') ? await readFile(axePath, 'utf8') : null;
 const controller = new AbortController();
 const { signal } = controller;
 const interrupt = () => controller.abort(new Error('Browser checks interrupted'));
 process.once('SIGINT', interrupt);
 process.once('SIGTERM', interrupt);
-const deadline = setTimeout(() => controller.abort(new Error('Browser checks exceeded 600 seconds')), 600_000);
+const budget = includes('layout') && includes('simulator') ? 900 : 600;
+let activeSuite = 'startup';
+const deadline = setTimeout(() => controller.abort(new Error(`Browser checks exceeded ${budget} seconds in ${activeSuite}`)), budget * 1000);
 let browser;
 let server;
 let serverLog = '';
@@ -103,48 +112,62 @@ async function run() {
       errors.push(`HTTP ${response.status()}: ${response.url()}`);
     }
   });
-  const response = await page.goto(`${base}/tests/browser-checks.html`, { waitUntil: 'load', timeout: 20_000 });
-  if (!response?.ok()) throw new Error('Browser could not load the test harness');
-  await page.waitForFunction(() => window.testsDone === true, { }, { timeout: 60_000 });
-  const results = await page.evaluate(() => window.testResults);
-  if (!Array.isArray(results) || results.length === 0) throw new Error('Harness returned no test results');
-  console.log(`Core harness: ${results.length} results; running native interaction checks`);
-  results.push(...await runKoreanLabelChecks(browser, base));
-  results.push(...await runMemberCardLayoutChecks(browser, base));
-  results.push(...await runMemberCVChecks(browser, base));
-  results.push(...await runMemberNavigationChecks(browser, base));
-  results.push(...await runLinkArrowChecks(browser, base));
-  results.push(...await runContactMapLinkChecks(browser, base));
-  results.push(...await runChipConsistencyChecks(browser, base));
-  results.push(...await runNewsLinksChecks(browser, base));
-  results.push(...await runLightboxChecks(browser, base));
-  results.push(...await runLanguageChecks(browser, base));
-  results.push(...await runInfoTypographyChecks(browser, base));
-  results.push(...await runMenuChecks(browser, base));
-  results.push(...await runSimKeyboardChecks(browser, base));
-  results.push(...await runSimStateChecks(browser, base));
-  console.log('Running publication and Research interaction checks');
-  results.push(...await runPublicationChecks(browser, base));
-  results.push(...await runPublicationLayoutChecks(browser, base));
-  results.push(...await runResearchChecks(browser, base));
-  console.time('Research WebGL checks');
-  results.push(...await runResearchThreeChecks(browser, base));
-  results.push(...await runResearchThreeFontChecks(chromium, base));
-  console.timeEnd('Research WebGL checks');
-  console.log('Running accessibility and text-enlargement checks');
-  results.push(...await runAccessibilityChecks(browser, base, axeSource));
-  results.push(...await runContactMembersLanguageChecks(browser, base));
-  results.push(...await runContactLayoutChecks(browser, base));
-  results.push(...await runEnlargedLayoutChecks(browser, base, { fontSizes: [16] }));
-  console.log('Running final native 24px/32px font-preference checks');
-  results.push(...await runNativeEnlargedLayoutChecks(chromium, base));
-  for (const result of results) {
-    console.log(`${result?.pass === true ? 'PASS' : 'FAIL'} ${result?.name}${result?.error ? ': ' + result.error : ''}`);
+  async function runFrameChecks() {
+    const response = await page.goto(`${base}/tests/browser-checks.html`, { waitUntil: 'load', timeout: 20_000 });
+    if (!response?.ok()) throw new Error('Browser could not load the test harness');
+    await page.waitForFunction(() => window.testsDone === true, {}, { timeout: 60_000 });
+    return page.evaluate(() => window.testResults);
   }
-  const failed = results.filter(result => result?.pass !== true);
-  console.log(`Browser checks: ${results.length - failed.length}/${results.length} passed`);
+  const researchFonts = () => runResearchThreeFontChecks(chromium, base);
+  const accessibility = () => runAccessibilityChecks(browser, base, axeSource);
+  const standardLayout = () => runEnlargedLayoutChecks(browser, base, { fontSizes: [16] });
+  const enlargedLayout = () => runNativeEnlargedLayoutChecks(chromium, base);
+  const suites = [
+    [['basic'], runPageDataChecks, runMenuChecks],
+    [['layout', 'gallery'], runFrameChecks, runChipConsistencyChecks],
+    [['members', 'contact'], runKoreanLabelChecks, runContactMembersLanguageChecks],
+    [['members'], runMemberCardLayoutChecks, runMemberCVChecks, runMemberNavigationChecks],
+    [['contact'], runContactMapLinkChecks],
+    [['layout', 'members', 'contact', 'news'], runLinkArrowChecks],
+    [['news'], runNewsLinksChecks],
+    [['gallery'], runLightboxChecks],
+    [['layout', 'teaching', 'gallery', 'research'], runLanguageChecks],
+    [['teaching', 'research'], runInfoTypographyChecks],
+    [['publications'], runPublicationChecks, runPublicationLayoutChecks],
+    [['research'], runResearchChecks],
+    [['simulator'], runSimKeyboardChecks, runSimStateChecks, runResearchThreeChecks, researchFonts],
+    [['layout'], accessibility, runContactLayoutChecks, standardLayout, enlargedLayout],
+  ];
+  console.log(`Groups: ${[...selected].join(', ')}`);
+  const failed = [];
+  let total = 0;
+  for (const [names, ...checks] of suites) {
+    if (!includes(...names)) continue;
+    for (const check of checks) {
+      signal.throwIfAborted();
+      const label = check.name;
+      activeSuite = label;
+      const results = await check(browser, base);
+      if (!Array.isArray(results) || !results.length) throw new Error(`${label} returned no test results`);
+      total += results.length;
+      const failures = results.filter(result => result?.pass !== true);
+      console.log(`${label}: ${results.length - failures.length}/${results.length}`);
+      for (const result of failures) {
+        const reason = result?.error || result?.elements?.join(', ') || 'assertion failed';
+        const detail = `FAIL ${label}: ${result?.name}: ${reason}`;
+        failed.push(detail);
+        console.error(detail);
+      }
+    }
+  }
+  const summary = `Browser checks: ${total - failed.length}/${total} passed; ${errors.length} browser errors`;
+  console.log(summary);
   if (errors.length) console.error(errors.join('\n'));
-  if (failed.length || errors.length) throw new Error(`${failed.length} failed assertions; ${errors.length} browser errors`);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    const details = [...failed, ...errors].join('\n').slice(0, 12000).replace(/^/gm, '    ');
+    await appendFile(process.env.GITHUB_STEP_SUMMARY, `### ${summary}\n\n${details}\n`);
+  }
+  if (failed.length || errors.length) process.exitCode = 1;
 }
 
 const task = run();
@@ -153,7 +176,11 @@ try {
   await Promise.race([task, interrupted]);
 } catch (error) {
   console.error(error.stack || String(error));
-  if (serverLog) console.error('HTTP server log:\n' + serverLog);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    const message = String(error).slice(0, 2000).replace(/^/gm, '    ');
+    await appendFile(process.env.GITHUB_STEP_SUMMARY, `### Browser checks stopped: ${activeSuite}\n\n${message}\n`);
+  }
+  if (serverLog) console.error(serverLog.split('\n').filter(line => /HTTP\/\S+" [45]\d\d /.test(line)).slice(-10).join('\n'));
   process.exitCode = 1;
 } finally {
   clearTimeout(deadline);

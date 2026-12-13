@@ -6,7 +6,7 @@ const JOURNAL_PAPERS = [
     "authors": "C. Park, S. Y. Lee*, and N. K. Kwon*",
     "title": "Improved H∞ control for singular Markovian jump systems via dynamic output-feedback",
     "venue": "ISA Transactions",
-    "detail": "In Press, Oct. 2026",
+    "detail": "vol. 179, pp. 373-382, Dec. 2026",
     "doi": "10.1016/j.isatra.2026.10.033"
   },
   {
