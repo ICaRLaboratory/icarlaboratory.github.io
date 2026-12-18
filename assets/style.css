@@ -906,9 +906,19 @@ main:focus { outline: none; }
 #alumni .person__name { min-height: var(--alumni-name-height, 0px); }
 #alumni .person__role { min-height: var(--alumni-role-height, 0px); }
 #alumni :is(.person__name, .person__role) > span { display: block; }
-#alumni .person__meta.faint { word-break: keep-all; font-variant-numeric: tabular-nums; }
-/* Stack both affiliations when the longer one no longer fits beside the date. */
-@container (width < 13.5rem) {
+#alumni .person__meta.faint {
+  color: var(--faint);
+  word-break: keep-all;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.person__affiliation { color: var(--text); font-size: 0.9rem; font-weight: 600; line-height: 1.5; }
+/* Keep the date together and omit the separator when it moves below the affiliation. */
+@container (width < 13.625rem) {
+  .person__affiliation:lang(en) { display: block; }
+  .person__separator:lang(en) { display: none; }
+}
+@container (width < 10rem) {
   .person__affiliation { display: block; }
   .person__separator { display: none; }
 }

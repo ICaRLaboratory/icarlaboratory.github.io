@@ -850,10 +850,10 @@ function personCard(p, i, opts = {}) {
     : esc(initials(p.nameEn));
 
   const affiliation = opts.alumni && p.now
-    ? `<span class="person__affiliation"><span class="person__separator"> &middot; </span>${localized(p.now)}</span>`
+    ? `<span class="person__affiliation">${localized(p.now)}</span><span class="person__separator"> &middot; </span>`
     : "";
   const line2 = opts.alumni
-    ? `${localized({ en: "Graduated", ko: "졸업" })} ${esc(p.graduated)}${affiliation}`
+    ? affiliation + localized({ en: `Graduated ${p.graduated}`, ko: `${p.graduated} 졸업` })
     : p.email
     ? esc(p.email)
     : "";
