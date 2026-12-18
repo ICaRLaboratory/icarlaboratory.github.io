@@ -902,25 +902,19 @@ main:focus { outline: none; }
   margin-top: 0.3rem;
 }
 .person__meta { font-size: 0.82rem; color: var(--dim); margin-top: 0.5rem; word-break: break-word; }
-#alumni .person > div:last-child { flex: 1; container-type: inline-size; }
+#alumni .person > div:last-child { flex: 1; }
 #alumni .person__name { min-height: var(--alumni-name-height, 0px); }
 #alumni .person__role { min-height: var(--alumni-role-height, 0px); }
 #alumni :is(.person__name, .person__role) > span { display: block; }
-#alumni .person__meta.faint {
-  color: var(--faint);
-  word-break: keep-all;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
-}
-.person__affiliation { color: var(--text); font-size: 0.9rem; font-weight: 600; line-height: 1.5; }
-/* Keep the date together and omit the separator when it moves below the affiliation. */
-@container (width < 13.625rem) {
-  .person__affiliation:lang(en) { display: block; }
-  .person__separator:lang(en) { display: none; }
-}
-@container (width < 10rem) {
-  .person__affiliation { display: block; }
-  .person__separator { display: none; }
+#alumni .person__role time { display: inline-block; max-width: 100%; color: var(--dim); font-weight: 500; }
+/* Keep profile links on the same row even when no affiliation is listed. */
+.person__affiliation {
+  margin-top: 0.5rem;
+  min-height: 1.5em;
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.5;
 }
 
 .person__links { display: flex; flex-wrap: wrap; gap: 0.85rem; margin-top: 0.55rem; }
@@ -953,22 +947,22 @@ main:focus { outline: none; }
 /* ---------- advisor block ---------- */
 
 .advisor {
-  --portrait-width: 192px;
   display: grid;
-  grid-template-columns: minmax(0, var(--portrait-width)) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 192px) minmax(0, 1fr);
   gap: clamp(2rem, 5vw, 4rem);
   align-items: start;
 }
+/* Keep the portrait and CV narrower than the contact details. */
+.advisor .portrait, #advisor .person__cv { max-width: 120px; }
 @media (max-width: 820px) {
   .advisor { grid-template-columns: 1fr; }
-  .advisor .portrait, #advisor .person__cv { max-width: var(--portrait-width); }
   .contact-list { max-width: 360px; }
 }
 
 .portrait {
   position: relative;
-  aspect-ratio: 4 / 5;
-  border-radius: 20px;
+  aspect-ratio: 3 / 4;
+  border-radius: 12px;
   border: 1px solid var(--line);
   background: var(--bg-soft);
   display: grid;

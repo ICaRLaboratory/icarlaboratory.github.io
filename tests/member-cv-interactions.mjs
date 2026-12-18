@@ -64,6 +64,8 @@ export async function runMemberCVChecks(browser, base) {
       for (const width of [1280, 768, 360, 320]) {
         await page.setViewportSize({ width, height: 900 });
         await page.evaluate(() => document.fonts.ready);
+        const portrait = await page.locator('#advisor .portrait').boundingBox();
+        assert.deepEqual([portrait.width, portrait.height], [120, 160], 'Compact 3:4 advisor portrait');
         const geometry = await page.locator('.person__cv').evaluateAll(nodes => nodes.map(node => {
           const cv = node.getBoundingClientRect();
           const photo = node.previousElementSibling.getBoundingClientRect();

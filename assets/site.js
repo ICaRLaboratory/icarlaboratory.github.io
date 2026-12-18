@@ -849,14 +849,13 @@ function personCard(p, i, opts = {}) {
     ? `<img src="${esc(p.photo)}" ${personAlt(p)} loading="lazy">`
     : esc(initials(p.nameEn));
 
-  const affiliation = opts.alumni && p.now
-    ? `<span class="person__affiliation">${localized(p.now)}</span><span class="person__separator"> &middot; </span>`
-    : "";
-  const line2 = opts.alumni
-    ? affiliation + localized({ en: `Graduated ${p.graduated}`, ko: `${p.graduated} 졸업` })
-    : p.email
-    ? esc(p.email)
-    : "";
+  const degree = localized(p.degree);
+  const role = opts.alumni && p.graduated
+    ? `<span>${degree} <time datetime="${esc(p.graduated.replace(".", "-"))}">(${esc(p.graduated.slice(0, 4))})</time></span>`
+    : degree;
+  const detail = opts.alumni
+    ? `<div class="person__affiliation">${localized(p.now || "")}</div>`
+    : p.email ? `<div class="person__meta faint">${esc(p.email)}</div>` : "";
 
   const profiles = [
     p.scholar !== undefined && ["Google Scholar", p.scholar],
@@ -874,9 +873,9 @@ function personCard(p, i, opts = {}) {
           <div class="person__name">${localized({ en: p.nameEn, ko: p.nameKo || p.nameEn })}</div>
           ${p.role ? `<span class="badge">${localized(p.role)}</span>` : ""}
         </div>
-        <div class="person__role">${localized(p.degree)}</div>
+        <div class="person__role">${role}</div>
         <div class="person__meta">${(p.interests || []).map(esc).join(" &middot; ")}</div>
-        ${line2 ? `<div class="person__meta faint">${line2}</div>` : ""}
+        ${detail}
         ${profiles.length ? `<div class="person__links">${profiles
           .map(([n, u]) => u
             ? `<a href="${esc(u)}" target="_blank" rel="noopener">${n}</a>`

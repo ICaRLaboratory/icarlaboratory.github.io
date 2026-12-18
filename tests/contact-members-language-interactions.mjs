@@ -55,13 +55,12 @@ export async function runContactMembersLanguageChecks(browser, base) {
     assert.equal(await page.locator('#advisor .lede').textContent(), lang === 'ko'
       ? '부교수, 세종대학교 지능정보융합학과'
       : 'Associate Professor, Department of Artificial Intelligence and Information Technology, Sejong University');
-    const degrees = await page.evaluate(lang => [...GRAD_STUDENTS, ...UNDERGRAD_STUDENTS, ...ALUMNI].map(p => p.degree[lang]), lang);
+    const degrees = await page.evaluate(lang => [
+      ...[...GRAD_STUDENTS, ...UNDERGRAD_STUDENTS].map(p => p.degree[lang]),
+      ...ALUMNI.map(p => `${p.degree[lang]} (${p.graduated.split('.')[0]})`),
+    ], lang);
     assert.deepEqual(await page.locator('.person:not(.person--opening) .person__role').allTextContents(), degrees);
-    const alumni = await page.evaluate(lang => ALUMNI.map(p => [
-      p.now?.[lang] ?? p.now, lang === 'ko' ? `${p.graduated} 졸업` : `Graduated ${p.graduated}`,
-    ].filter(Boolean).join(' · ')), lang);
-    assert.deepEqual(await page.locator('#alumni .person__meta.faint').allTextContents(), alumni);
-    const affiliations = await page.evaluate(lang => ALUMNI.filter(p => p.now).map(p => p.now[lang] ?? p.now), lang);
+    const affiliations = await page.evaluate(lang => ALUMNI.map(p => p.now?.[lang] ?? p.now ?? ''), lang);
     assert.deepEqual(await page.locator('#alumni .person__affiliation').allTextContents(), affiliations);
     assert.equal(await page.locator('#advisor .timeline').last().locator('.tl-note').first().textContent(), lang === 'ko'
       ? '정보전자융합공학부' : 'Division of IT Convergence Engineering (ITCE)');
@@ -79,8 +78,7 @@ export async function runContactMembersLanguageChecks(browser, base) {
     await page.goto(`${base}/members.html?lang=en`);
     await members(page, 'en');
     const links = await page.locator('main a').evaluateAll(nodes => nodes.map(n => [n.getAttribute('href'), n.target, n.rel]));
-    // Graduation and employment text is checked separately in the selected language.
-    const fixedFacts = page.locator('.tags, .tl-period, .person:not(.person--opening) .person__meta:not(#alumni .faint)');
+    const fixedFacts = page.locator('.tags, .tl-period, .person:not(.person--opening) .person__meta');
     const facts = await fixedFacts.allTextContents();
     await page.locator('#alumni').scrollIntoViewIfNeeded();
     await page.waitForFunction(() => [...document.querySelectorAll('#alumni [data-reveal]')].every(n => n.classList.contains('is-in')));

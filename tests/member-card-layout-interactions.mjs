@@ -29,7 +29,7 @@ export async function runMemberCardLayoutChecks(browser, base) {
           }
           const offsets = await page.locator('#alumni > .person').evaluateAll(nodes => nodes.map(node => {
             const card = node.getBoundingClientRect();
-            return ['.avatar', '.person__cv', '.person__name', '.person__role', '.person__meta:not(.faint)', '.person__meta.faint'].flatMap(selector => {
+            return ['.avatar', '.person__cv', '.person__name', '.person__role', '.person__meta', '.person__affiliation'].flatMap(selector => {
               const field = node.querySelector(selector).getBoundingClientRect();
               return [field.left - card.left, field.top - card.top];
             });
