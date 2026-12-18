@@ -19,6 +19,7 @@ const DEG = {
   phd:    { en: "Ph.D. Candidate", ko: "박사과정" },
   ms:     { en: "M.S. Candidate", ko: "석사과정" },
   msDone: { en: "M.S.", ko: "석사" },
+  bsDone: { en: "B.S.", ko: "학사" },
   ug:     { en: "Undergraduate Researcher", ko: "학부연구생" },
 };
 
@@ -100,7 +101,7 @@ const ALUMNI = [
   {
     nameEn: "Dongju Lee",
     nameKo: "이동주",
-    degree: DEG.ug,
+    degree: DEG.bsDone,
     graduated: "2024.02",
     interests: [TOPIC.robotics],
     now: { en: "eSOL (Japan)", ko: "일본 eSOL" },
@@ -109,7 +110,7 @@ const ALUMNI = [
   {
     nameEn: "Jongwon Baek",
     nameKo: "백종원",
-    degree: DEG.ug,
+    degree: DEG.bsDone,
     graduated: "2021.02",
     interests: [TOPIC.robotics],
     now: "TEL",
