@@ -902,7 +902,16 @@ main:focus { outline: none; }
   margin-top: 0.3rem;
 }
 .person__meta { font-size: 0.82rem; color: var(--dim); margin-top: 0.5rem; word-break: break-word; }
-#alumni .person__meta.faint { word-break: keep-all; text-wrap: balance; }
+#alumni .person > div:last-child { flex: 1; container-type: inline-size; }
+#alumni .person__name { min-height: var(--alumni-name-height, 0px); }
+#alumni .person__role { min-height: var(--alumni-role-height, 0px); }
+#alumni :is(.person__name, .person__role) > span { display: block; }
+#alumni .person__meta.faint { word-break: keep-all; font-variant-numeric: tabular-nums; }
+/* Stack both affiliations when the longer one no longer fits beside the date. */
+@container (width < 13.5rem) {
+  .person__affiliation { display: block; }
+  .person__separator { display: none; }
+}
 
 .person__links { display: flex; flex-wrap: wrap; gap: 0.85rem; margin-top: 0.55rem; }
 .person__links > * {

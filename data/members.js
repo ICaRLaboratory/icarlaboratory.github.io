@@ -101,6 +101,7 @@ const ALUMNI = [
     nameKo: "이동주",
     degree: DEG.ug,
     graduated: "2024.02",
+    interests: [TOPIC.robotics, TOPIC.control],
     now: { en: "eSOL (Japan)", ko: "eSOL (일본)" },
   },
   {
@@ -108,6 +109,7 @@ const ALUMNI = [
     nameKo: "백종원",
     degree: DEG.ug,
     graduated: "2021.02",
+    interests: [TOPIC.robotics, TOPIC.control],
     now: "TEL",
   },
 ];

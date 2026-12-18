@@ -27,6 +27,15 @@ export async function runMemberCardLayoutChecks(browser, base) {
             assert.ok(Math.abs(card.height - cards[0].height) < 1, `Matching height at ${width}px/${lang}/${rootSize}px: ${JSON.stringify(cards)}`);
             assert.equal(card.clipped, false, 'Card contents remain contained');
           }
+          const offsets = await page.locator('#alumni > .person').evaluateAll(nodes => nodes.map(node => {
+            const card = node.getBoundingClientRect();
+            return ['.avatar', '.person__cv', '.person__name', '.person__role', '.person__meta:not(.faint)', '.person__meta.faint'].flatMap(selector => {
+              const field = node.querySelector(selector).getBoundingClientRect();
+              return [field.left - card.left, field.top - card.top];
+            });
+          }));
+          assert.ok(offsets.every(row => row.every((v, i) => Math.abs(v - offsets[0][i]) < 1)),
+            `Alumni fields align at ${width}px/${lang}/${rootSize}px: ${JSON.stringify(offsets)}`);
         }
       }
     }

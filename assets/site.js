@@ -849,8 +849,11 @@ function personCard(p, i, opts = {}) {
     ? `<img src="${esc(p.photo)}" ${personAlt(p)} loading="lazy">`
     : esc(initials(p.nameEn));
 
+  const affiliation = opts.alumni && p.now
+    ? `<span class="person__affiliation"><span class="person__separator"> &middot; </span>${localized(p.now)}</span>`
+    : "";
   const line2 = opts.alumni
-    ? `${localized({ en: "Graduated", ko: "졸업" })} ${esc(p.graduated)}${p.now ? " &middot; " + localized(p.now) : ""}`
+    ? `${localized({ en: "Graduated", ko: "졸업" })} ${esc(p.graduated)}${affiliation}`
     : p.email
     ? esc(p.email)
     : "";
@@ -900,7 +903,15 @@ function syncMemberCardHeights() {
   const cards = [...document.querySelectorAll('#grad > .person, #undergrad > .person, #alumni > .person')];
   if (!cards.length) return;
   const host = $('#main');
+  // Measure the text, not the equalized rows, so they shrink when wrapping changes.
+  const names = $$('#alumni .person__name > span');
+  const roles = $$('#alumni .person__role > span');
+  const tallest = nodes => Math.max(0, ...nodes.map(node => node.getBoundingClientRect().height));
   const sync = () => {
+    const nameHeight = tallest(names);
+    const roleHeight = tallest(roles);
+    host.style.setProperty('--alumni-name-height', `${nameHeight}px`);
+    host.style.setProperty('--alumni-role-height', `${roleHeight}px`);
     const height = Math.ceil(Math.max(...cards.map(card => {
       const style = getComputedStyle(card);
       const content = Math.max(...[...card.children].map(child => child.getBoundingClientRect().height));
@@ -909,8 +920,9 @@ function syncMemberCardHeights() {
     })));
     host.style.setProperty('--member-card-height', `${height}px`);
   };
-  // Observe natural content, not the synchronized card boxes, so heights can shrink too.
-  const observer = new ResizeObserver(sync);
+  // Row changes can resize the observed card content; write outside the observer callback.
+  const observer = new ResizeObserver(() => requestAnimationFrame(sync));
+  [...names, ...roles].forEach(node => observer.observe(node));
   cards.forEach(card => [...card.children].forEach(child => observer.observe(child)));
   sync();
 }
