@@ -96,4 +96,18 @@ const ALUMNI = [
     interests: [TOPIC.robotics, TOPIC.control],
     now: "",
   },
+  {
+    nameEn: "Dongju Lee",
+    nameKo: "이동주",
+    degree: DEG.ug,
+    graduated: "2024.02",
+    now: { en: "eSOL (Japan)", ko: "eSOL (일본)" },
+  },
+  {
+    nameEn: "Jongwon Baek",
+    nameKo: "백종원",
+    degree: DEG.ug,
+    graduated: "2021.02",
+    now: "TEL",
+  },
 ];

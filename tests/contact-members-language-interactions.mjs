@@ -55,9 +55,12 @@ export async function runContactMembersLanguageChecks(browser, base) {
     assert.equal(await page.locator('#advisor .lede').textContent(), lang === 'ko'
       ? '부교수, 세종대학교 지능정보융합학과'
       : 'Associate Professor, Department of Artificial Intelligence and Information Technology, Sejong University');
-    assert.deepEqual(await page.locator('.person:not(.person--opening) .person__role').allTextContents(), lang === 'ko'
-      ? ['박사과정', '석사과정', '석사과정', '석사', '석사']
-      : ['Ph.D. Candidate', 'M.S. Candidate', 'M.S. Candidate', 'M.S.', 'M.S.']);
+    const degrees = await page.evaluate(lang => [...GRAD_STUDENTS, ...UNDERGRAD_STUDENTS, ...ALUMNI].map(p => p.degree[lang]), lang);
+    assert.deepEqual(await page.locator('.person:not(.person--opening) .person__role').allTextContents(), degrees);
+    const alumni = await page.evaluate(lang => ALUMNI.map(p => [
+      `${lang === 'ko' ? '졸업' : 'Graduated'} ${p.graduated}`, p.now?.[lang] ?? p.now,
+    ].filter(Boolean).join(' · ')), lang);
+    assert.deepEqual(await page.locator('#alumni .person__meta.faint').allTextContents(), alumni);
     assert.equal(await page.locator('#advisor .timeline').last().locator('.tl-note').first().textContent(), lang === 'ko'
       ? '정보전자융합공학부' : 'Division of IT Convergence Engineering (ITCE)');
     assert.equal(await page.locator('#advisor .timeline').first().locator('.tl-role').last().textContent(), lang === 'ko'
@@ -74,7 +77,9 @@ export async function runContactMembersLanguageChecks(browser, base) {
     await page.goto(`${base}/members.html?lang=en`);
     await members(page, 'en');
     const links = await page.locator('main a').evaluateAll(nodes => nodes.map(n => [n.getAttribute('href'), n.target, n.rel]));
-    const facts = await page.locator('.tags, .tl-period, .person:not(.person--opening) .person__meta').allTextContents();
+    // Graduation and employment text is checked separately in the selected language.
+    const fixedFacts = page.locator('.tags, .tl-period, .person:not(.person--opening) .person__meta:not(#alumni .faint)');
+    const facts = await fixedFacts.allTextContents();
     await page.locator('#alumni').scrollIntoViewIfNeeded();
     await page.waitForFunction(() => [...document.querySelectorAll('#alumni [data-reveal]')].every(n => n.classList.contains('is-in')));
     await page.evaluate(() => { window.savedLinks = [...document.querySelectorAll('main a')]; window.savedPeople = [...document.querySelectorAll('#advisor > div, .person')]; });
@@ -82,9 +87,8 @@ export async function runContactMembersLanguageChecks(browser, base) {
       await page.locator(`[data-lang="${lang}"]`).click();
       await members(page, lang);
       assert.deepEqual(await page.locator('main a').evaluateAll(nodes => nodes.map(n => [n.getAttribute('href'), n.target, n.rel])), links);
-      // Interests and dates remain factual; the graduation label alone is translated.
-      const current = await page.locator('.tags, .tl-period, .person:not(.person--opening) .person__meta').allTextContents();
-      assert.deepEqual(current.map(s => s.replace('졸업', 'Graduated').replace('현재', 'present')), facts);
+      const current = await fixedFacts.allTextContents();
+      assert.deepEqual(current.map(s => s.replace('현재', 'present')), facts);
       assert.equal(await page.evaluate(() => window.savedLinks.every(n => n.isConnected) && window.savedPeople.every(n => n.isConnected)), true);
       assert.equal(await page.locator('#alumni [data-reveal]:not(.is-in)').count(), 0);
     }

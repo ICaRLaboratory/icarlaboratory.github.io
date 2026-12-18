@@ -902,6 +902,7 @@ main:focus { outline: none; }
   margin-top: 0.3rem;
 }
 .person__meta { font-size: 0.82rem; color: var(--dim); margin-top: 0.5rem; word-break: break-word; }
+#alumni .person__meta.faint { word-break: keep-all; text-wrap: balance; }
 
 .person__links { display: flex; flex-wrap: wrap; gap: 0.85rem; margin-top: 0.55rem; }
 .person__links > * {
