@@ -8,6 +8,7 @@
    generated monogram instead. Drop files in assets/img/.
    `nameEn` / `nameKo` follow the selected language; a missing Korean name falls back to English.
    `scholar` and `orcid` are optional; each prints as a link on the card.
+   Set `scholar: null` to keep the Google Scholar label without a link.
    `byline` is the verified short author name used by publication search.
    ORCIDs came from the authors' own records on their papers (via Crossref).
    Emails use " at " instead of "@" to slow down scrapers.
@@ -89,7 +90,7 @@ const ALUMNI = [
     byline: "H. M. An",
     nameKo: "안혁모",
     orcid: "0009-0001-3644-9235",
-    scholar: "https://scholar.google.com/citations?user=glYKbbUAAAAJ",
+    scholar: null,
     degree: DEG.msDone,
     graduated: "2025.02",
     interests: [TOPIC.robotics, TOPIC.control],

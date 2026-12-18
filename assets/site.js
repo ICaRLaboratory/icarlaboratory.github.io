@@ -856,7 +856,7 @@ function personCard(p, i, opts = {}) {
     : "";
 
   const profiles = [
-    p.scholar && ["Google Scholar", p.scholar],
+    p.scholar !== undefined && ["Google Scholar", p.scholar],
     p.orcid && ["ORCID", `https://orcid.org/${esc(p.orcid)}`],
   ].filter(Boolean);
 
@@ -875,7 +875,9 @@ function personCard(p, i, opts = {}) {
         <div class="person__meta">${(p.interests || []).map(esc).join(" &middot; ")}</div>
         ${line2 ? `<div class="person__meta faint">${line2}</div>` : ""}
         ${profiles.length ? `<div class="person__links">${profiles
-          .map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${n}</a>`)
+          .map(([n, u]) => u
+            ? `<a href="${esc(u)}" target="_blank" rel="noopener">${n}</a>`
+            : `<span class="faint">${n}</span>`)
           .join("")}</div>` : ""}
       </div>
     </div>`;

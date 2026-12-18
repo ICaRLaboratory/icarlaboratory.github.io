@@ -904,11 +904,13 @@ main:focus { outline: none; }
 .person__meta { font-size: 0.82rem; color: var(--dim); margin-top: 0.5rem; word-break: break-word; }
 
 .person__links { display: flex; flex-wrap: wrap; gap: 0.85rem; margin-top: 0.55rem; }
-.person__links a {
+.person__links > * {
   font-family: var(--mono);
   font-size: 0.64rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+}
+.person__links a {
   color: var(--dim);
   border-bottom: 1px solid var(--line-soft);
   padding-bottom: 1px;

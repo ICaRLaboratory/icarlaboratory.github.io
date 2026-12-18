@@ -89,6 +89,22 @@ export async function runContactMembersLanguageChecks(browser, base) {
       assert.equal(await page.locator('#alumni [data-reveal]:not(.is-in)').count(), 0);
     }
   });
+  await check('Members can show Google Scholar as plain text without disabling ORCID', async page => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(`${base}/members.html?lang=ko`);
+    await page.evaluate(() => {
+      const member = { nameEn: 'Profile Fixture', degree: DEG.ug, orcid: ADVISOR.orcid };
+      document.querySelector('#undergrad').innerHTML = personCard({ ...member, scholar: null }, 0) + personCard(member, 1);
+    });
+    const rows = page.locator('#undergrad .person__links');
+    assert.deepEqual(await rows.first().locator('a[href]').allTextContents(), ['ORCID']);
+    assert.equal(await rows.last().textContent(), 'ORCID');
+    const label = rows.first().getByText('Google Scholar', { exact: true });
+    assert.ok(await label.isVisible());
+    await label.hover();
+    assert.ok(await label.evaluate(el => el.tabIndex < 0 && getComputedStyle(el).cursor !== 'pointer'
+      && getComputedStyle(el).borderBottomWidth === '0px' && getComputedStyle(el).textDecorationLine === 'none'));
+  });
   await check('Members portrait alternative text follows selected name', async page => {
     await page.goto(`${base}/members.html?lang=ko`);
     for (const lang of ['ko', 'en', 'ko']) {
