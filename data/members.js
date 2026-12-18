@@ -102,7 +102,7 @@ const ALUMNI = [
     degree: DEG.ug,
     graduated: "2024.02",
     interests: [TOPIC.robotics],
-    now: { en: "eSOL (Japan)", ko: "eSOL (일본)" },
+    now: { en: "eSOL (Japan)", ko: "일본 eSOL" },
   },
   {
     nameEn: "Jongwon Baek",
