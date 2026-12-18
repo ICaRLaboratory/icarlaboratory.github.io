@@ -62,6 +62,12 @@ export async function runContactMembersLanguageChecks(browser, base) {
     assert.deepEqual(await page.locator('.person:not(.person--opening) .person__role').allTextContents(), degrees);
     const affiliations = await page.evaluate(lang => ALUMNI.map(p => p.now?.[lang] ?? p.now ?? ''), lang);
     assert.deepEqual(await page.locator('#alumni .person__affiliation').allTextContents(), affiliations);
+    const employers = page.locator('#alumni .person__affiliation a');
+    const destinations = await employers.evaluateAll(links => Object.fromEntries(links.map(a => [a.textContent, a.href])));
+    assert.equal(destinations.TEL, 'https://www.tel.com/kr.html');
+    assert.equal(destinations[lang === 'ko' ? '일본 eSOL' : 'eSOL (Japan)'], 'https://www.esol.com/');
+    assert.ok(await employers.evaluateAll(links => links.every(a => a.target === '_blank' && a.relList.contains('noopener')
+      && a.querySelector('svg[aria-hidden="true"]'))));
     assert.equal(await page.locator('#advisor .timeline').last().locator('.tl-note').first().textContent(), lang === 'ko'
       ? '정보전자융합공학부' : 'Division of IT Convergence Engineering (ITCE)');
     assert.equal(await page.locator('#advisor .timeline').first().locator('.tl-role').last().textContent(), lang === 'ko'

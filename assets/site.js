@@ -843,6 +843,12 @@ function cvControl(p) {
   return `<button class="person__cv" type="button" disabled>CV<span class="person__cv-endcap person__cv-mark" aria-hidden="true">↗</span>${cvSrOnly({ en: " unavailable", ko: " 미등록" })}</button>`;
 }
 
+function alumniAffiliation(p) {
+  const label = localized(p.now || "");
+  if (!p.now || !p.nowUrl?.startsWith("https://")) return label;
+  return `<a href="${esc(p.nowUrl)}" target="_blank" rel="noopener">${label}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></a>`;
+}
+
 function personCard(p, i, opts = {}) {
   const avatar = p.photo
     ? `<img src="${esc(p.photo)}" ${personAlt(p)} loading="lazy">`
@@ -853,7 +859,7 @@ function personCard(p, i, opts = {}) {
     ? `<span>${degree} <time datetime="${esc(p.graduated.replace(".", "-"))}">(${esc(p.graduated.slice(0, 4))})</time></span>`
     : degree;
   const detail = opts.alumni
-    ? `<div class="person__affiliation">${localized(p.now || "")}</div>`
+    ? `<div class="person__affiliation">${alumniAffiliation(p)}</div>`
     : p.email ? `<div class="person__meta faint">${esc(p.email)}</div>` : "";
 
   const profiles = [
@@ -873,7 +879,7 @@ function personCard(p, i, opts = {}) {
           ${p.role ? `<span class="badge">${localized(p.role)}</span>` : ""}
         </div>
         <div class="person__role">${role}</div>
-        <div class="person__meta">${(p.interests || []).map(esc).join(" &middot; ")}</div>
+        <div class="person__meta"><span>${(p.interests || []).map(esc).join(" &middot; ")}</span></div>
         ${detail}
         ${profiles.length ? `<div class="person__links">${profiles
           .map(([n, u]) => u
@@ -904,12 +910,15 @@ function syncMemberCardHeights() {
   // Measure the text, not the equalized rows, so they shrink when wrapping changes.
   const names = $$('#alumni .person__name > span');
   const roles = $$('#alumni .person__role > span');
+  const interests = $$('#alumni .person__meta > span');
   const tallest = nodes => Math.max(0, ...nodes.map(node => node.getBoundingClientRect().height));
   const sync = () => {
     const nameHeight = tallest(names);
     const roleHeight = tallest(roles);
+    const interestHeight = tallest(interests);
     host.style.setProperty('--alumni-name-height', `${nameHeight}px`);
     host.style.setProperty('--alumni-role-height', `${roleHeight}px`);
+    host.style.setProperty('--alumni-interest-height', `${interestHeight}px`);
     const height = Math.ceil(Math.max(...cards.map(card => {
       const style = getComputedStyle(card);
       const content = Math.max(...[...card.children].map(child => child.getBoundingClientRect().height));
@@ -920,7 +929,7 @@ function syncMemberCardHeights() {
   };
   // Row changes can resize the observed card content; write outside the observer callback.
   const observer = new ResizeObserver(() => requestAnimationFrame(sync));
-  [...names, ...roles].forEach(node => observer.observe(node));
+  [...names, ...roles, ...interests].forEach(node => observer.observe(node));
   cards.forEach(card => [...card.children].forEach(child => observer.observe(child)));
   sync();
 }

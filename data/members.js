@@ -9,6 +9,7 @@
    `nameEn` / `nameKo` follow the selected language; a missing Korean name falls back to English.
    `scholar` and `orcid` are optional; each prints as a link on the card.
    Set `scholar: null` to keep the Google Scholar label without a link.
+   For alumni, `nowUrl` optionally links `now` to the employer's HTTPS homepage.
    `byline` is the verified short author name used by publication search.
    ORCIDs came from the authors' own records on their papers (via Crossref).
    Emails use " at " instead of "@" to slow down scrapers.
@@ -103,6 +104,7 @@ const ALUMNI = [
     graduated: "2024.02",
     interests: [TOPIC.robotics],
     now: { en: "eSOL (Japan)", ko: "일본 eSOL" },
+    nowUrl: "https://www.esol.com/",
   },
   {
     nameEn: "Jongwon Baek",
@@ -111,5 +113,6 @@ const ALUMNI = [
     graduated: "2021.02",
     interests: [TOPIC.robotics],
     now: "TEL",
+    nowUrl: "https://www.tel.com/kr.html",
   },
 ];

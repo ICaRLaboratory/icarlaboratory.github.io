@@ -95,7 +95,9 @@ Automated contrast checks do not replace manual accessibility review.
 Contact labels/office/lab/department, advisor affiliation, degrees, role and thesis
 labels, portrait alternatives, both toggle directions, default/stored/query language,
 reload, cross-page navigation and native Back/Forward. Links, map iframe, focused
-links and visible member reveal nodes retain their identity. Research interests,
+links and visible member reveal nodes retain their identity. Alumni affiliation
+links use the official eSOL and TEL Korea homepages, open in a new tab with
+`noopener` and keep the arrow out of the accessible name. Research interests,
 dates and original English facts are preserved. The old always-Korean extra address
 assertion now checks the selected address’s effective language. Shared footer and
 navigation language policy remains unchanged.

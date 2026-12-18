@@ -905,7 +905,8 @@ main:focus { outline: none; }
 #alumni .person > div:last-child { flex: 1; }
 #alumni .person__name { min-height: var(--alumni-name-height, 0px); }
 #alumni .person__role { min-height: var(--alumni-role-height, 0px); }
-#alumni :is(.person__name, .person__role) > span { display: block; }
+#alumni .person__meta { min-height: var(--alumni-interest-height, 0px); }
+#alumni :is(.person__name, .person__role, .person__meta) > span { display: block; }
 #alumni .person__role time { display: inline-block; max-width: 100%; color: var(--dim); font-weight: 500; }
 /* Keep profile links on the same row even when no affiliation is listed. */
 .person__affiliation {
@@ -916,6 +917,17 @@ main:focus { outline: none; }
   font-weight: 600;
   line-height: 1.5;
 }
+
+.person__affiliation a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+  max-width: 100%;
+  vertical-align: top;
+  text-underline-offset: 0.22em;
+}
+.person__affiliation a:is(:hover, :focus-visible) { text-decoration: underline; }
+.person__affiliation svg { flex: none; width: 0.85em; height: 0.85em; }
 
 .person__links { display: flex; flex-wrap: wrap; gap: 0.85rem; margin-top: 0.55rem; }
 .person__links > * {
