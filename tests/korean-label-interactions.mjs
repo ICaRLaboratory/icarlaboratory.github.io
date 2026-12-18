@@ -37,8 +37,7 @@ export async function runKoreanLabelChecks(browser, base) {
         const openings = page.locator('.person--opening');
         assert.deepEqual(await openings.locator('.person__role').allTextContents(), lang === 'ko'
           ? ['대학원생 모집', '학부연구생 모집'] : ['Graduate students', 'Undergraduate researchers']);
-        const email = await page.evaluate(() => SITE.contact.email);
-        assert.deepEqual(await openings.locator('a').evaluateAll(nodes => nodes.map(n => n.getAttribute('href'))), [`mailto:${email}`, `mailto:${email}`]);
+        assert.deepEqual(await openings.locator('a').evaluateAll(nodes => nodes.map(n => n.getAttribute('href'))), ['contact.html#email', 'contact.html#email']);
         assert.deepEqual(await page.locator('main .eyebrow').evaluateAll(nodes => nodes.map(el => {
           const s = getComputedStyle(el); return [s.fontSize, s.fontWeight, s.letterSpacing];
         })), Array(await page.locator('main .eyebrow').count()).fill(['16px', '600', 'normal']));

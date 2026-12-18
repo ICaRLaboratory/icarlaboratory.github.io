@@ -320,7 +320,7 @@ main:focus { outline: none; }
   text-wrap: pretty;
 }
 
-/* the address never breaks away from its arrow */
+/* Keep the inquiry label and its arrow together. */
 .recruit__link {
   color: inherit;
   white-space: nowrap;
@@ -1352,6 +1352,8 @@ main:focus { outline: none; }
 
 /* ---------- contact page ---------- */
 
+#email { scroll-margin-top: max(6rem, 40vh); }
+#email:target dd { color: var(--text); font-weight: 600; }
 #contactlinks { gap: .35rem; }
 .contact-chip {
   position: relative;
@@ -1371,7 +1373,6 @@ main:focus { outline: none; }
   text-decoration: none;
   transition: transform .2s, border-color .2s, background .2s, opacity .2s;
 }
-.contact-chip--email { background: var(--text); color: var(--bg); }
 /* Label flexes so the trailing arrow pins to the same spot on every chip. */
 .contact-chip > span:first-child { flex: 1 1 auto; min-width: 0; text-align: center; overflow-wrap: anywhere; }
 /* The arrow sits at the centre of the pill end-cap's curvature circle: a

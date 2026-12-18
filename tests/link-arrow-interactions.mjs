@@ -10,6 +10,17 @@ export async function runLinkArrowChecks(browser, base) {
         await page.goto(`${base}/${file}.html?lang=en`, { waitUntil: 'domcontentloaded' });
         for (const lang of ['en', 'ko']) {
           await page.locator(`[data-lang="${lang}"]`).click();
+          const email = await page.evaluate(() => SITE.contact.email);
+          assert.match(email, /^\S+ at \S+$/);
+          assert.equal(await page.locator('a[href^="mailto:" i]').count(), 0, `${file}: no email links`);
+          assert.equal((await page.content()).includes(email.replace(' at ', '@')), false, `${file}: no raw address`);
+          assert.equal(await page.locator('#footer a, #footer button').filter({ hasText: email }).count(), 0);
+          assert.ok((await page.locator('#footer li').allTextContents()).includes(email));
+          if (file === 'members') {
+            const advisorEmail = page.locator('main .contact-row dd').filter({ hasText: email });
+            assert.equal(await advisorEmail.count(), 1);
+            assert.equal(await advisorEmail.locator('a, button').count(), 0);
+          }
           const arrows = await page.locator('a').evaluateAll(links => links.flatMap(link => {
             const paths = [...link.querySelectorAll('svg path')].map(p => p.getAttribute('d'));
             const direction = paths.includes('M5 12h14M13 6l6 6-6 6') || link.textContent.includes('→')
@@ -24,9 +35,10 @@ export async function runLinkArrowChecks(browser, base) {
           }
           if (file === 'index') {
             const recruit = page.locator('.recruit__link');
-            assert.equal(await recruit.getAttribute('href'), await page.evaluate(() => `mailto:${SITE.contact.email}`));
+            assert.equal(await recruit.getAttribute('href'), 'contact.html#email');
+            assert.equal((await recruit.textContent()).trim(), lang === 'ko' ? '이메일 주소 보기' : 'Email address');
             assert.equal(await recruit.locator('svg').getAttribute('aria-hidden'), 'true');
-            assert.equal(await recruit.locator('path').getAttribute('d'), 'M7 17 17 7M7 7h10v10');
+            assert.equal(await recruit.locator('path').getAttribute('d'), 'M5 12h14M13 6l6 6-6 6');
             await recruit.focus();
             assert.equal(await recruit.evaluate(el => el === document.activeElement), true);
             const box = await recruit.boundingBox();

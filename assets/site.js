@@ -289,7 +289,7 @@ function renderFooter() {
             <li>ICaR lab: ${esc(c.studentOffice.en)}</li>
             <li>Office: ${esc(c.office.en)}</li>
             <li>${esc(c.address.en)}</li>
-            <li><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></li>
+            <li>${esc(c.email)}</li>
             <li><a href="${esc(c.mapUrl)}" target="_blank" rel="noopener">Open in Maps <span aria-hidden="true">↗</span></a></li>
           </ul>
         </div>
@@ -704,9 +704,8 @@ function renderRecruiting() {
   band.hidden = false;
 
   const ko = LANG === "ko" && isPair(r.title) && r.title.ko ? ' lang="ko"' : "";
-  const mail = SITE.contact.email;
   $("#recruittext", band).innerHTML =
-    `<span${ko}>${esc(t(r.title))}</span> <a class="recruit__link" href="mailto:${esc(mail)}">${esc(mail)}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></a>`;
+    `<span${ko}>${esc(t(r.title))}</span> <a class="recruit__link" href="contact.html#email">${localized({ en: "Email address", ko: "이메일 주소 보기" })}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>`;
 }
 
 function renderNews() {
@@ -893,7 +892,7 @@ function openPositionCard(level, i) {
         <div class="person__name" lang="en">Open position</div>
         <div class="person__role">${localized(level)}</div>
         <div class="person__meta">${localized({ en: "Contact us to discuss research opportunities.", ko: "연구 참여 및 진학 문의를 기다립니다." })}</div>
-        <div class="person__links"><a href="mailto:${esc(SITE.contact.email)}">${localized({ en: "Contact us", ko: "지원 문의" })}</a></div>
+        <div class="person__links"><a href="contact.html#email">${localized({ en: "Contact us", ko: "지원 문의" })}</a></div>
       </div>
     </div>`;
 }
@@ -948,7 +947,7 @@ function renderMembers() {
         </div>
         ${a.cvPdf ? cvControl(a) : ""}
         <dl class="contact-list">
-          <div class="contact-row"><dt>${localized({ en: "Email", ko: "이메일" })}</dt><dd><a href="mailto:${esc(a.email)}">${esc(a.email)}</a></dd></div>
+          <div class="contact-row"><dt>${localized({ en: "Email", ko: "이메일" })}</dt><dd>${esc(a.email)}</dd></div>
           <div class="contact-row"><dt>${localized({ en: "Office", ko: "교수 연구실" })}</dt><dd>${localized(a.office)}</dd></div>
           <div class="contact-row"><dt>ORCID</dt><dd><a href="https://orcid.org/${esc(a.orcid)}" target="_blank" rel="noopener">${esc(a.orcid)}</a></dd></div>
           ${a.scholar ? `<div class="contact-row"><dt>Scholar</dt><dd><a href="${esc(a.scholar)}" target="_blank" rel="noopener">Google Scholar</a></dd></div>` : ""}
@@ -1485,9 +1484,9 @@ function renderContact() {
       { provider: 'kakao', label: { en: 'Kakao Map', ko: '카카오맵' }, url: `https://map.kakao.com/link/map/${encodeURIComponent('세종대학교 대양AI센터')},${c.coords}` },
       { provider: 'google', label: { en: 'Google Maps', ko: 'Google 지도' }, url: c.mapUrl },
     ];
-    links.innerHTML = `
-      <a class="contact-chip contact-chip--email" href="mailto:${esc(c.email)}">${localized({ en: "Email", ko: "이메일" })}<span aria-hidden="true">↗</span></a>
-      ${mapLinks.map(link => `<a class="contact-chip map-link map-link--${link.provider}" href="${esc(link.url)}" target="_blank" rel="noopener">${localized(link.label)}<span aria-hidden="true">↗</span></a>`).join('')}`;
+    links.innerHTML = mapLinks.map(link =>
+      `<a class="contact-chip map-link map-link--${link.provider}" href="${esc(link.url)}" target="_blank" rel="noopener">${localized(link.label)}<span aria-hidden="true">↗</span></a>`
+    ).join('');
   }
 }
 

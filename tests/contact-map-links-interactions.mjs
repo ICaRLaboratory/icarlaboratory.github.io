@@ -20,26 +20,22 @@ export async function runContactMapLinkChecks(browser, base) {
         for (const t of targets) { assert.equal(t.target, '_blank'); assert.match(t.rel, /noopener/); }
         await page.evaluate(() => document.fonts.ready);
         const chips = page.locator('#contactlinks .contact-chip');
-        assert.equal(await chips.count(), 4);
+        assert.equal(await chips.count(), 3);
         const firstBox = await chips.first().boundingBox();
         for (const chip of await chips.all()) {
           const box = await chip.boundingBox();
           assert.equal(box.height, 38, 'Contact chips should be compact');
-          if (width >= 768) assert.ok(Math.abs(box.y - firstBox.y) < 1, 'Email and maps share a row');
-          assert.ok(Math.abs(box.width - firstBox.width) < 1, 'All four chip widths should match');
+          if (width >= 768) assert.ok(Math.abs(box.y - firstBox.y) < 1, 'Map links share a row');
+          assert.ok(Math.abs(box.width - firstBox.width) < 1, 'All three chip widths should match');
           assert.ok(box.width >= 44 && box.x >= 0 && box.x + box.width <= width);
         }
         assert.equal(await page.locator('#map iframe').getAttribute('src'), iframe);
-        assert.equal(await page.locator('#contactlinks .contact-chip--email').getAttribute('href'), 'mailto:lsy@sejong.ac.kr');
-        const email = page.locator('#contactlinks .contact-chip--email');
-        assert.equal(await email.locator('span[data-en]').textContent(), lang === 'ko' ? '이메일' : 'Email');
-        assert.equal(await email.locator('[aria-hidden="true"]').textContent(), '↗');
-        assert.equal(await email.evaluate(el => getComputedStyle(el).fontSize), await links.first().evaluate(el => getComputedStyle(el).fontSize));
-        assert.equal(await page.locator('.contact-row a[href="mailto:lsy@sejong.ac.kr"]').textContent(), 'lsy@sejong.ac.kr');
+        const email = page.locator('#email');
+        assert.equal(await email.locator('dt').textContent(), lang === 'ko' ? '이메일' : 'Email');
+        assert.equal(await email.locator('dd').textContent(), await page.evaluate(() => SITE.contact.email));
+        assert.equal(await email.locator('a, button').count(), 0);
         await email.focus();
-        await page.keyboard.press('Tab');
-        assert.equal(await page.evaluate(() => document.activeElement.getAttribute('class')), 'contact-chip map-link map-link--naver');
-        for (const provider of ['kakao', 'google']) {
+        for (const provider of ['naver', 'kakao', 'google']) {
           await page.keyboard.press('Tab');
           assert.equal(await page.evaluate(() => document.activeElement.getAttribute('class')), `contact-chip map-link map-link--${provider}`);
         }

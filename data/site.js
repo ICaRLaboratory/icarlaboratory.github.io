@@ -38,7 +38,7 @@ const SITE = {
      `on: false` when a round closes: the band goes away and the wording
      stays here, ready to be switched back on. Nothing here expires by
      itself -- short-lived announcements belong in data/news.js instead.
-     The address shown beside it is contact.email below. */
+     The inquiry link goes to the email row on Contact. */
   recruiting: {
     on: true,
     title: {
@@ -117,7 +117,7 @@ const SITE = {
       en: "209 Neungdong-ro, Gwangjin-gu, Seoul 05006, Republic of Korea",
       ko: "05006 서울특별시 광진구 능동로 209 (군자동) 세종대학교 대양 AI센터",
     },
-    email: "lsy@sejong.ac.kr",
+    email: "lsy at sejong.ac.kr",
     /* the pin the old site used */
     coords: "37.551049,127.075719",
     mapUrl: "https://www.google.com/maps?q=37.551049,127.075719&z=17",
@@ -188,7 +188,7 @@ const ADVISOR = {
     en: `${SITE.department.en}, ${SITE.university}`,
     ko: `세종대학교 ${SITE.department.ko}`,
   },
-  email: "lsy@sejong.ac.kr",
+  email: SITE.contact.email,
   office: SITE.contact.office,
   photo: "assets/img/advisor.jpg",
   orcid: "0000-0002-9071-4837",
