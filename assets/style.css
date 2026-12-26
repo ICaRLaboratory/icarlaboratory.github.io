@@ -1567,6 +1567,7 @@ main:focus { outline: none; }
 .lightbox__x, .lightbox__nav { z-index: 2; }
 .lightbox img {
   display: block;
+  margin-inline: auto;
   max-width: min(94vw, 1200px);
   max-height: 82vh;
   width: auto;

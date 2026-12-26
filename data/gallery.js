@@ -93,12 +93,12 @@ const GALLERY = [
         alt: "Lab members outside the conference venue in Pyeongchang",
       },
       {
-        src: "assets/img/gallery/cics-2022-2.jpg",
-        alt: "Award recipients at the Information and Control Section general meeting",
-      },
-      {
         src: "assets/img/gallery/cics-2022-3.jpg",
         alt: "The Young Researcher Award certificate from the Information and Control Section",
+      },
+      {
+        src: "assets/img/gallery/cics-2022-2.jpg",
+        alt: "Award recipients at the Information and Control Section general meeting",
       },
     ],
   },

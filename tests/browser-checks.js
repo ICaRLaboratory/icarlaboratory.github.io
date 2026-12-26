@@ -146,7 +146,9 @@ window.testsDone = false;
       const shot = galleryDoc.createElement('button');
       shot.className = 'shot';
       shot.dataset.src = imageURL(width, height);
-      shot.dataset.alt = `${width} by ${height}`;
+      shot.dataset.alt = width < height
+        ? 'Award certificate with a long caption that is wider than the portrait photograph'
+        : `${width} by ${height}`;
       fixture.append(shot);
     }
     galleryDoc.querySelector('#gallery').append(fixture);
@@ -169,6 +171,10 @@ window.testsDone = false;
       const before = nextPhoto.getBoundingClientRect();
       nextPhoto.click();
       await waitForPhoto(fixture.lastElementChild.dataset.src);
+      const portraitRect = image.getBoundingClientRect();
+      const viewerRect = box.getBoundingClientRect();
+      check(`lightbox: ${width}px portrait stays centered with a wide caption`,
+        Math.abs((portraitRect.left + portraitRect.right - viewerRect.left - viewerRect.right) / 2) < 1);
       const after = nextPhoto.getBoundingClientRect();
       check(`lightbox: ${width}px navigation stays fixed across aspect ratios`,
         Math.abs(before.x - after.x) < 1 && Math.abs(before.y - after.y) < 1);
