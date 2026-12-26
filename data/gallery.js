@@ -11,6 +11,29 @@
 
 const GALLERY = [
   {
+    title: "The 10th International Conference on ICT for Smart Health",
+    date: "December 2026",
+    place: "Hotel Elcient Kyoto Hachijoguchi, Kyoto, Japan",
+    photos: [
+      {
+        src: "assets/img/gallery/ict4shealth-2026-1.jpg",
+        alt: "Lab members on a temple terrace overlooking Kyoto during ICT4sHealth 2026",
+      },
+      {
+        src: "assets/img/gallery/ict4shealth-2026-2.jpg",
+        alt: "Lab members on the stone steps in front of a vermilion shrine gate in Kyoto",
+      },
+      {
+        src: "assets/img/gallery/ict4shealth-2026-3.jpg",
+        alt: "Lab members posing beneath a Mario statue during the conference trip to Kyoto",
+      },
+      {
+        src: "assets/img/gallery/ict4shealth-2026-4.jpg",
+        alt: "Lab members walking down a quiet street in Kyoto at night",
+      },
+    ],
+  },
+  {
     title: "The 23rd IFAC World Congress",
     date: "August 2026",
     place: "Busan, Republic of Korea",
