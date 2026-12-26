@@ -35,6 +35,10 @@ const GALLERY = [
         alt: "Lab members holding the EBRC&HOME 2024 banner in Tokyo",
       },
       {
+        src: "assets/img/gallery/ebrc-home-2024-3.jpg",
+        alt: "Best Poster Paper Award certificate for Dong Hee Seo, Jin Woong Lee and Seok Young Lee at EBRC 2024 in Tokyo",
+      },
+      {
         src: "assets/img/gallery/ebrc-home-2024-2.jpg",
         alt: "A lab member outside Shimbashi Station in Tokyo during the conference",
       },
