@@ -1077,6 +1077,11 @@ function wireStrips(scope) {
     strip.dataset.wired = "1";
     const grid = $(".album__grid", strip);
     if (!grid) return;
+    $$(".shot img", grid).forEach((img) => {
+      const fit = () => img.classList.toggle("is-portrait", img.naturalHeight > img.naturalWidth);
+      if (img.complete) fit();
+      else img.addEventListener("load", fit, { once: true });
+    });
     grid.addEventListener("scroll", () => syncStrip(strip), { passive: true });
     if (typeof ResizeObserver === "function") {
       new ResizeObserver(() => syncStrip(strip)).observe(grid);

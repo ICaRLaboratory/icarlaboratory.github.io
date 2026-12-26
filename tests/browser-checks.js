@@ -184,6 +184,40 @@ window.testsDone = false;
       await settle();
     }
     fixture.remove();
+
+    // Short albums must not stretch their photos to fill the strip.
+    const host = galleryDoc.querySelector('#gallery');
+    const win = frame.contentWindow;
+    const photos = [imageURL(1200, 700), imageURL(400, 800)].map(src => ({ src, alt: 'Test photo' }));
+    host.innerHTML = [1, 2, 3, 4].map(count => win.albumCard({
+      title: 'Layout fixture', date: 'April 2026',
+      photos: Array.from({ length: count }, (_, i) => photos[i % 2])
+    }, 0)).join('');
+    win.wireStrips(host);
+    const grids = [...host.querySelectorAll('.album__grid')];
+    const [landscape, portrait] = grids[1].querySelectorAll('img');
+    for (const img of [landscape, portrait]) {
+      img.loading = 'eager';
+      await img.decode();
+    }
+    check('gallery landscape fills its tile', win.getComputedStyle(landscape).objectFit === 'cover');
+    check('gallery portrait fits without cropping', win.getComputedStyle(portrait).objectFit === 'contain');
+    for (const [width, columns] of [[1280, 3], [768, 2], [390, 1]]) {
+      frame.style.width = width + 'px';
+      await settle();
+      const gap = parseFloat(win.getComputedStyle(grids[0]).columnGap);
+      const size = columns === 1 ? width * 0.74 : (grids[0].clientWidth - gap * (columns - 1)) / columns;
+      check(`gallery ${width}px: equal 4:3 tiles aligned from the left`, grids.every(grid => {
+        const edge = grid.getBoundingClientRect().left;
+        return [...grid.children].every((shot, i) => {
+          const rect = shot.getBoundingClientRect();
+          return Math.abs(rect.width - size) < 1 && Math.abs(rect.height - size * 0.75) < 1 &&
+            Math.abs(rect.left - edge - i * (size + gap)) < 1;
+        });
+      }));
+      check(`gallery ${width}px: only longer albums scroll`, grids.every(grid =>
+        (grid.scrollWidth > grid.clientWidth) === (grid.children.length > columns)));
+    }
     await window.runStripChecks(frame, check);
   } catch (error) {
     window.testResults.push({ name: 'test harness', pass: false, error: String(error) });

@@ -45,6 +45,8 @@ export async function runLightboxChecks(browser, base) {
   observeErrors(page, base, errors);
   try {
     for (const file of ['gallery.html', 'index.html', 'research.html']) {
+      // Keep the thumbnail transitions behind the dialog out of the pixel comparison.
+      if (file === 'gallery.html') await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto(`${base}/${file}`, { waitUntil: 'domcontentloaded' });
       // Avoid capturing a fixed dialog while the page is still scrolling behind it.
       await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; });
@@ -64,6 +66,7 @@ export async function runLightboxChecks(browser, base) {
         await img.evaluate(el => { el.style.filter = 'brightness(0.85)'; });
         check('Gallery comparison detects an actual brightness change', !await samePhoto(page, beforePixels, await capturePhoto(img)));
         await img.evaluate(el => el.style.removeProperty('filter'));
+        await page.emulateMedia({ reducedMotion: null });
       }
       for (const side of ['next', 'prev']) {
         for (const count of [2, 3]) {

@@ -1450,15 +1450,14 @@ main:focus { outline: none; }
   margin-top: 0.55rem;
 }
 
-/* One row per album, pushed sideways. The column is a little narrower than
-   the strip, so the next photograph peeks at the edge. */
+/* Size each column from the strip, not the number of photos in the album. */
 .album__strip { position: relative; }
 .album__grid {
+  --strip-gap: 1rem;
   display: grid;
   grid-auto-flow: column;
-  /* fill the row when they fit; hold 320px and scroll once they do not */
-  grid-auto-columns: minmax(clamp(232px, 74vw, 320px), 1fr);
-  gap: 1rem;
+  grid-auto-columns: calc((100% - 2 * var(--strip-gap)) / 3);
+  gap: var(--strip-gap);
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
@@ -1467,11 +1466,12 @@ main:focus { outline: none; }
 .album__grid::-webkit-scrollbar { display: none; }
 .album__grid:focus-visible { outline: 2px solid var(--text); outline-offset: 4px; }
 .shot { scroll-snap-align: start; }
-/* nothing to push: one photograph keeps the width it always had */
-.album__grid:has(.shot:only-child) {
-  grid-auto-columns: minmax(0, 560px);
-  overflow-x: visible;
-  padding-bottom: 0;
+@media (max-width: 920px) {
+  .album__grid { grid-auto-columns: calc((100% - var(--strip-gap)) / 2); }
+}
+@media (max-width: 700px) {
+  /* Leave the next photo peeking into the phone viewport. */
+  .album__grid { grid-auto-columns: min(100%, clamp(232px, 74vw, 320px)); }
 }
 
 /* the pair a mouse needs, shown only when there is something past them */
@@ -1515,7 +1515,9 @@ main:focus { outline: none; }
   display: block;
   transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.3, 1);
 }
-.shot:hover img { transform: scale(1.04); }
+/* Keep all of a portrait or certificate visible, including on hover. */
+.shot img.is-portrait { object-fit: contain; padding: 0.5rem; }
+.shot:hover img:not(.is-portrait) { transform: scale(1.04); }
 /* the same rule that closes the research cards */
 .shot::after {
   content: "";
