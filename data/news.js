@@ -78,4 +78,23 @@ const NEWS = [
       ko: "지능제어 및 로보틱스 연구실 홈페이지를 새롭게 개편했습니다.",
     },
   },
+  {
+    // Official award ceremony date (program p. 8); the certificate gives only the conference range.
+    // https://se.sch.ac.kr/xe/EBRC/EBRC2024_program.pdf
+    date: "2024-06-25",
+    title: {
+      en: "Dong Hee Seo and Jin Woong Lee won the Best Poster Paper Award at EBRC 2024.",
+      ko: "서동희·이진웅 학생이 EBRC 2024에서 최우수 포스터 논문상을 수상했습니다.",
+    },
+    gallery: { albumId: "ebrc-home-2024", photoId: "ebrc-home-2024-3" },
+  },
+  {
+    // Recipient, award and exact date are printed on the existing Gallery plaque.
+    date: "2022-10-20",
+    title: {
+      en: "Professor Seok Young Lee won the Young Researcher Award from the Information and Control Section of the Korean Institute of Electrical Engineers.",
+      ko: "이석영 교수가 대한전기학회 정보 및 제어부문회 신진연구자상을 수상했습니다.",
+    },
+    gallery: { albumId: "cics-2022", photoId: "cics-2022-3" },
+  },
 ];

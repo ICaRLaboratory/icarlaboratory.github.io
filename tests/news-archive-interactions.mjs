@@ -208,5 +208,71 @@ export async function runNewsArchiveChecks(browser, base) {
     assert.equal(await page.evaluate(() => document.activeElement.id), 'album-' + award.id);
     assert.equal(await page.locator('#lightbox').evaluate(el => el.open), false);
   });
+  results.push(...await runHistoricalNewsChecks(browser, base));
+  return results;
+}
+
+export async function runHistoricalNewsChecks(browser, base) {
+  const results = [];
+  const awards = [
+    { date: '2024-06-25', albumId: 'ebrc-home-2024', photoId: 'ebrc-home-2024-3' },
+    { date: '2022-10-20', albumId: 'cics-2022', photoId: 'cics-2022-3' },
+  ];
+  for (const width of [320, 1280]) for (const lang of ['ko', 'en']) for (const record of awards) {
+    const name = 'Published historical award ' + record.albumId + ' ' + width + '/' + lang;
+    const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    page.setDefaultTimeout(7000);
+    page.setDefaultNavigationTimeout(10000);
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('response', response => {
+      if (response.url().startsWith(base + '/') && response.status() >= 400) errors.push(response.status() + ': ' + response.url());
+    });
+    try {
+      const album = production.albums.find(a => a.id === record.albumId);
+      const photo = album.photos.find(p => p.id === record.photoId);
+      const announcement = production.news.find(n => n.gallery?.photoId === record.photoId);
+      assert.ok(announcement, 'Historical award must be a real production record, not a fixture');
+      assert.equal(announcement.date, record.date);
+      const year = record.date.slice(0, 4);
+      const target = 'photo-' + album.id + '-' + photo.id;
+      const href = 'gallery.html?album=' + album.id + '&photo=' + photo.id + '#' + year;
+      await page.clock.setFixedTime(now);
+      await page.goto(base + '/index.html?lang=' + lang);
+      assert.equal(await page.locator('#newslist .news__item').count(), 3, 'History does not expand the recent Home list');
+      assert.equal(await page.locator('#newslist a[href="' + href + '"]').count(), 0);
+      await page.locator('#news a[href="news.html"]').focus(); await page.keyboard.press('Enter');
+      await page.waitForURL('**/news.html');
+      assert.equal(await page.locator('html').getAttribute('lang'), lang);
+      const item = page.locator('#news-year-' + year + ' .news__item').filter({ has: page.locator('a[href="' + href + '"]') });
+      assert.equal(await item.count(), 1);
+      assert.equal(await item.locator('time').getAttribute('datetime'), record.date);
+      assert.ok((await item.innerText()).includes(announcement.title[lang]));
+      if (lang === 'ko') assert.ok(announcement.title.ko.endsWith('했습니다.'));
+      if (year === '2024') assert.doesNotMatch(await item.innerText(), /Quasi Convex|Seok Young Lee|이석영/);
+      const link = item.locator('a[data-news-gallery]');
+      assert.ok((await link.innerText()).includes(String(album.photos.length)));
+      await page.evaluate(() => document.fonts.ready);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await link.focus(); await page.keyboard.press('Enter');
+      await page.waitForURL('**/gallery.html?**');
+      assert.equal(new URL(page.url()).hash, '#' + year);
+      assert.equal(await page.locator('#galfilters [data-set="' + year + '"]').getAttribute('aria-pressed'), 'true');
+      assert.equal(await page.evaluate(() => document.activeElement.id), target);
+      await page.waitForFunction(id => { const img = document.querySelector('#' + id + ' img'); return img?.complete && img.naturalWidth > 0; }, target);
+      const box = await page.locator('#' + target).boundingBox();
+      assert.ok(box && box.x >= -1 && box.x + box.width <= width + 1 && box.y >= 0 && box.y < 900);
+      assert.equal(await page.locator('#lightbox').evaluate(el => el.open), false);
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(src => { const img = document.querySelector('#lightbox img'); return img?.getAttribute('src') === src && img.complete && img.naturalWidth > 0 && document.querySelector('#lightbox figure').getAttribute('aria-busy') !== 'true'; }, photo.src);
+      assert.ok((await page.locator('#lightboxcap').innerText()).includes(photo.alt[lang]));
+      await page.keyboard.press('Escape');
+      assert.equal(await page.evaluate(() => document.activeElement.id), target);
+      assert.deepEqual(errors, []);
+      results.push({ name, pass: true });
+    } catch (error) { results.push({ name, pass: false, error: error.message }); }
+    finally { await context.close(); }
+  }
   return results;
 }

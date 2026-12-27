@@ -76,6 +76,16 @@ export async function runNewsBadgeChecks(browser, base, { widths = [320, 375, 76
       await page.evaluate(size => { document.documentElement.style.fontSize = size + 'px'; }, rootFontSize);
       await page.waitForFunction(size => parseFloat(getComputedStyle(document.documentElement).fontSize) === size, rootFontSize);
       await page.evaluate(() => document.fonts.ready);
+      const expectedHrefs = await page.evaluate(file => {
+        // Home applies its freshness/item limit; the archive initially renders 12 records.
+        const items = file === 'index.html' ? currentNews() : publishedNews().slice(0, 12);
+        return items.flatMap(item => {
+          const links = [...(item.links || [])];
+          const gallery = newsGalleryLink(item);
+          if (gallery && !links.some(link => link.href === gallery.href)) links.push(gallery);
+          return links.map(link => new URL(link.href, location.href).href);
+        });
+      }, file);
       const badges = await page.locator('.news__links .news__link').evaluateAll(links => links.map(link => {
         const style = getComputedStyle(link), box = link.getBoundingClientRect();
         const arrow = link.querySelector('.news__arrow');
@@ -89,15 +99,25 @@ export async function runNewsBadgeChecks(browser, base, { widths = [320, 375, 76
           style: { fontSize: style.fontSize, fontWeight: style.fontWeight, padding: style.padding,
             border: style.border, radius: style.borderRadius, gap: style.gap, lineHeight: style.lineHeight } };
       }));
-      assert.equal(badges.length, 3, 'The three production photo/article/paper badges are covered');
-      for (const badge of badges) {
+      const hrefs = badges.map(badge => badge.href);
+      assert.ok(badges.length > 0, 'Production badge coverage must not be empty');
+      assert.deepEqual(hrefs, expectedHrefs, 'All displayed production link badges are covered in order');
+      for (const href of [
+        'https://www.sejong.ac.kr/news/people/faculty.do?mode=view&articleNo=892863',
+        'publications.html?q=10.1016%2Fj.matcom.2025.11.031',
+        'gallery.html?album=ict4shealth-2026&photo=ict4shealth-2026-5#2026',
+      ]) assert.ok(hrefs.includes(new URL(href, page.url()).href), 'Known article/publication/current award badge: ' + href);
+      for (const [i, badge] of badges.entries()) {
         assert.equal(badge.arrow, new URL(badge.href).origin === new URL(base).origin ? '→' : '↗');
         assert.equal(badge.hidden, 'true', 'Arrows are decorative, not extra spoken labels');
         assert.deepEqual(badge.style, badges[0].style, 'Shared badge typography, shape and spacing');
         assert.ok(Math.abs(badge.height - badges[0].height) < 0.6, 'Shared badge height');
         assert.ok(Math.abs(badge.arrowGap - parseFloat(badge.style.gap)) < 0.6, 'Shared label-to-arrow gap');
         assert.ok(badge.x >= -1 && badge.right <= width + 1, 'No clipped badges');
-        assert.equal(await page.getByRole('link', { name: badge.label, exact: true }).count(), 1);
+        assert.ok(badge.label, 'Each badge has a nonempty label');
+        const group = page.locator('.news__links .news__link').nth(i).locator('..');
+        assert.equal(await group.getByRole('link', { name: badge.label, exact: true }).count(), 1,
+          'Accessible labels identify badges within their news row, not globally');
       }
       const rows = await page.locator('.news__item').evaluateAll(items => items.flatMap(item => {
         const body = item.querySelector('.news__text'), links = item.querySelector('.news__links');
