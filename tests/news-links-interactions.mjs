@@ -61,3 +61,78 @@ export async function runNewsLinksChecks(browser, base) {
   }
   return results;
 }
+
+
+export async function runNewsBadgeChecks(browser, base, { widths = [320, 375, 768, 1100, 1280], rootFontSize = 16 } = {}) {
+  const results = [];
+  for (const file of ['index.html', 'news.html']) for (const lang of ['ko', 'en']) for (const width of widths) {
+    const name = 'News badge rules ' + file + ' ' + lang + ' ' + width + 'px / root ' + rootFontSize + 'px';
+    const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    try {
+      await page.clock.setFixedTime(new Date(2026, 11, 27, 12));
+      await page.goto(base + '/' + file + '?lang=' + lang);
+      await page.evaluate(size => { document.documentElement.style.fontSize = size + 'px'; }, rootFontSize);
+      await page.waitForFunction(size => parseFloat(getComputedStyle(document.documentElement).fontSize) === size, rootFontSize);
+      await page.evaluate(() => document.fonts.ready);
+      const badges = await page.locator('.news__links .news__link').evaluateAll(links => links.map(link => {
+        const style = getComputedStyle(link), box = link.getBoundingClientRect();
+        const arrow = link.querySelector('.news__arrow');
+        const copy = link.cloneNode(true); copy.querySelector('.news__arrow')?.remove();
+        const walker = document.createTreeWalker(link, NodeFilter.SHOW_TEXT); let node, last;
+        while (node = walker.nextNode()) if (!node.parentElement.closest('.news__arrow') && node.textContent.trim()) last = node;
+        const range = document.createRange(); range.selectNodeContents(last);
+        return { href: link.href, label: copy.textContent.trim(), arrow: arrow?.textContent,
+          hidden: arrow?.getAttribute('aria-hidden'), x: box.x, right: box.right, height: box.height,
+          arrowGap: arrow ? arrow.getBoundingClientRect().left - range.getBoundingClientRect().right : null,
+          style: { fontSize: style.fontSize, fontWeight: style.fontWeight, padding: style.padding,
+            border: style.border, radius: style.borderRadius, gap: style.gap, lineHeight: style.lineHeight } };
+      }));
+      assert.equal(badges.length, 3, 'The three production photo/article/paper badges are covered');
+      for (const badge of badges) {
+        assert.equal(badge.arrow, new URL(badge.href).origin === new URL(base).origin ? '→' : '↗');
+        assert.equal(badge.hidden, 'true', 'Arrows are decorative, not extra spoken labels');
+        assert.deepEqual(badge.style, badges[0].style, 'Shared badge typography, shape and spacing');
+        assert.ok(Math.abs(badge.height - badges[0].height) < 0.6, 'Shared badge height');
+        assert.ok(Math.abs(badge.arrowGap - parseFloat(badge.style.gap)) < 0.6, 'Shared label-to-arrow gap');
+        assert.ok(badge.x >= -1 && badge.right <= width + 1, 'No clipped badges');
+        assert.equal(await page.getByRole('link', { name: badge.label, exact: true }).count(), 1);
+      }
+      const rows = await page.locator('.news__item').evaluateAll(items => items.flatMap(item => {
+        const body = item.querySelector('.news__text'), links = item.querySelector('.news__links');
+        if (!links) return [];
+        const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT); let node, last;
+        while (node = walker.nextNode()) if (!node.parentElement.closest('.news__links') && node.textContent.trim()) last = node;
+        const end = last.textContent.trimEnd().length, range = document.createRange();
+        range.setStart(last, end - 1); range.setEnd(last, end);
+        const tail = range.getBoundingClientRect(), first = links.querySelector('a'), box = first.getBoundingClientRect();
+        return [{ available: body.getBoundingClientRect().right - tail.right,
+          needed: box.width + parseFloat(getComputedStyle(first).marginInlineStart),
+          sameLine: box.top < tail.bottom && box.bottom > tail.top,
+          article: !!links.querySelector('a[href*="articleNo=892863"]'), display: getComputedStyle(links).display,
+          lineHeight: parseFloat(getComputedStyle(body).lineHeight) }];
+      }));
+      for (const row of rows) {
+        assert.equal(row.display, 'inline', 'Do not create a separate actions row');
+        if (row.available >= row.needed + 1) assert.ok(row.sameLine, 'A fitting first badge stays at the sentence end');
+        assert.ok(badges[0].height <= row.lineHeight, 'Keep the approved compact inline badge height');
+      }
+      if (lang === 'ko' && width === 1100 && rootFontSize === 16) {
+        const article = rows.find(row => row.article);
+        assert.ok(article.available >= article.needed + 1, 'This viewport exercises the spare-space regression');
+        assert.ok(article.sameLine, 'No pretty-wrap deferral of both article links');
+      }
+      await page.locator('.news__links .news__link').first().focus();
+      for (let i = 1; i < badges.length; i++) {
+        await page.keyboard.press('Tab');
+        assert.equal(await page.locator('.news__links .news__link').nth(i).evaluate(el => el === document.activeElement), true);
+      }
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      assert.deepEqual(errors, []);
+      results.push({ name, pass: true });
+    } catch (error) { results.push({ name, pass: false, error: error.message }); }
+    finally { await page.close(); }
+  }
+  return results;
+}

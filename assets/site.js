@@ -735,6 +735,15 @@ function renderRecruiting() {
     `<span${ko}>${esc(t(r.title))}</span> <a class="recruit__link" href="contact.html#email">${localized({ en: "Email address", ko: "이메일 주소 보기" })}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>`;
 }
 
+/* Arrows describe the destination, not whether a new tab opens. */
+function newsLinkArrow(href) {
+  try {
+    return new URL(href, location.href).origin === location.origin ? "→" : "↗";
+  } catch {
+    return "";
+  }
+}
+
 function newsItemMarkup(n, archive = false) {
   const label = archive ? localized(n.title) : esc(t(n.title));
   const ko = LANG === "ko" && n.title && n.title.ko ? ' lang="ko"' : "";
@@ -742,10 +751,13 @@ function newsItemMarkup(n, archive = false) {
   const links = [...(n.links || [])];
   const gallery = newsGalleryLink(n);
   if (gallery && !links.some((link) => link.href === gallery.href)) links.push(gallery);
-  const actions = links.map((link) => '<a class="news__link"' +
-    (link.gallery ? ' data-news-gallery' : '') + ' href="' + esc(link.href) + '">' +
-    (archive ? localized(link.label) : esc(t(link.label))) +
-    (link.gallery ? ' <span aria-hidden="true">→</span>' : '') + '</a>').join("");
+  const actions = links.map((link) => {
+    const arrow = newsLinkArrow(link.href);
+    return '<a class="news__link"' +
+      (link.gallery ? ' data-news-gallery' : '') + ' href="' + esc(link.href) + '">' +
+      (archive ? localized(link.label) : esc(t(link.label))) +
+      (arrow ? '<span class="news__arrow" aria-hidden="true">' + arrow + '</span>' : '') + '</a>';
+  }).join("");
   const stamp = archive ? n.date : NEWS_MONTH[n.day.getMonth()] + " " + n.day.getDate();
   return '<li class="news__item' + (archive ? ' news-archive__item' : '') + '" tabindex="-1">' +
     '<time class="news__date" datetime="' + esc(n.date) + '">' + esc(stamp) + '</time>' +

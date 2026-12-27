@@ -395,7 +395,8 @@ main:focus { outline: none; }
 .news__text {
   font-size: 1.02rem;
   line-height: 1.5;
-  text-wrap: pretty;
+  /* Keep each badge beside the sentence whenever it fits. */
+  text-wrap: wrap;
 }
 
 .news__link {
@@ -410,6 +411,7 @@ main:focus { outline: none; }
 .news__links .news__link {
   display: inline-flex;
   align-items: center;
+  gap: 0.3em;
   vertical-align: baseline;
   margin-inline-start: 0.4rem;
   padding: 0.1rem 0.5rem;
@@ -422,6 +424,7 @@ main:focus { outline: none; }
   white-space: nowrap;
   transition: border-color 0.16s;
 }
+.news__links .news__arrow { flex: 0 0 auto; line-height: 1; }
 .news__links .news__link:hover { border-color: currentColor; }
 
 /* The archive entrance is not inside the expiring list. */

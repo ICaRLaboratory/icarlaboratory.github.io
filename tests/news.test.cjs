@@ -4,7 +4,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { test } = require('node:test');
 
-const context = vm.createContext({ URLSearchParams, location: { search: '' }, window: new EventTarget(), document: { documentElement: {} } });
+const context = vm.createContext({ URL, URLSearchParams, location: { search: '', href: 'https://icarlaboratory.github.io/news.html', origin: 'https://icarlaboratory.github.io' }, window: new EventTarget(), document: { documentElement: {} } });
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../data/news.js'), 'utf8'), context);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../data/gallery.js'), 'utf8'), context);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../assets/site.js'), 'utf8'), context);
@@ -109,4 +109,14 @@ test('published gallery IDs, photo files and news references remain valid', () =
     assert.ok(album && album.photos.length, 'Valid referenced album');
     if (item.gallery.photoId) assert.ok(album.photos.some(p => p.id === item.gallery.photoId), 'Valid referenced photo');
   }
+});
+
+
+test('news arrows consistently distinguish same-site and external destinations', () => {
+  for (const href of ['gallery.html?album=a#2026', 'publications.html?q=paper', '#main',
+    'https://icarlaboratory.github.io/news.html', '//icarlaboratory.github.io/news.html'])
+    assert.equal(context.newsLinkArrow(href), '→', href);
+  for (const href of ['https://www.sejong.ac.kr/news/people/faculty.do?mode=view&articleNo=892863',
+    '//example.org/article']) assert.equal(context.newsLinkArrow(href), '↗', href);
+  assert.equal(context.newsLinkArrow('https://['), '');
 });

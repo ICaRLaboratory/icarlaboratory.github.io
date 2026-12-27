@@ -62,7 +62,7 @@ values/units with accessible value text, including keyboard changes and mode res
 
 `news-archive-interactions.mjs` checks the persistent Home archive link, historical news, future-date exclusion, year groups, incremental loading, bilingual controls and Gallery album/photo references. Fixtures cover old-year photos linked from a current announcement, missing targets, lazy-loaded albums, year-filter changes, reload, Back/Forward and native keyboard focus. Production news content is not changed by these fixtures.
 
-`news-links-interactions.mjs` verifies the dated research announcement in KO/EN
+`news-links-interactions.mjs` checks shared inline news badge sizing, decorative destination arrows (internal → / external ↗), keyboard order and available-space wrapping on Home and the archive in KO/EN at 320/375/768/1100/1280px. The 1100px Korean case guards against `text-wrap: pretty` moving both article links despite room for the first. The same checks accept an enlarged CSS root size for focused verification. It also verifies the dated research announcement in KO/EN
 at mobile/desktop widths: original article URL, publication DOI filter, inline rounded badges within the article line height,
 keyboard navigation, language switching, and a single matching paper after reload.
 The browser clock is fixed so the announcement remains testable after expiry.
