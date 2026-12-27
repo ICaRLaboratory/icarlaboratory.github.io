@@ -32,6 +32,14 @@ const GALLERY = [
         },
       },
       {
+        id: "ict4shealth-2026-5",
+        src: "assets/img/gallery/ict4shealth-2026-5.jpg",
+        alt: {
+          en: "ICT4sHealth 2026 Outstanding Paper Award certificate for Jaemin Roh, Sun Gene Park, Jinwoong Lee and Seok Young Lee",
+          ko: "노재민·박순진·이진웅·이석영이 받은 ICT4sHealth 2026 우수논문상 상장",
+        },
+      },
+      {
         id: "ict4shealth-2026-2",
         src: "assets/img/gallery/ict4shealth-2026-2.jpg",
         alt: {
