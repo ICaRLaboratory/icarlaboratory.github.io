@@ -1432,7 +1432,7 @@ main:focus { outline: none; }
 .album { margin-bottom: clamp(3rem, 6vw, 4.5rem); }
 .album:last-child { margin-bottom: 0; }
 
-.album__head { margin-bottom: 1.5rem; }
+.album__head { margin-bottom: 1.5rem; overflow-wrap: anywhere; }
 .album__title {
   font-family: var(--display);
   font-size: clamp(1.35rem, 2.4vw, 1.8rem);
@@ -1440,7 +1440,14 @@ main:focus { outline: none; }
   letter-spacing: -0.03em;
   line-height: 1.2;
 }
-.album__ko { color: var(--text); font-size: 1rem; line-height: 1.6; margin-top: 0.3rem; }
+.album__name {
+  display: block;
+  margin-top: 0.3rem;
+  font: 400 1rem/1.5 var(--sans);
+  letter-spacing: normal;
+  color: var(--text);
+  word-break: keep-all;
+}
 .album__meta {
   font-family: var(--sans);
   font-size: 0.9rem;
@@ -1448,6 +1455,12 @@ main:focus { outline: none; }
   line-height: 1.6;
   color: var(--text);
   margin-top: 0.55rem;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+/* Let long venue names wrap. At enlarged font sizes any field may need to wrap. */
+@media (min-width: 20em) {
+  .album__meta > span:not(:nth-last-child(2)) { white-space: nowrap; }
 }
 
 /* Size each column from the strip, not the number of photos in the album. */

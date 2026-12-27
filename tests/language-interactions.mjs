@@ -230,6 +230,59 @@ export async function runLanguageChecks(browser, base) {
     await language(page, 'en');
   });
 
+  await check('Gallery headings show the event acronym, year and only the selected domestic name', async page => {
+    await page.goto(`${base}/gallery.html?lang=ko#2022`);
+    const album = page.locator('#gallery .album').filter({ has: page.locator('[data-src$="cics-2022-1.jpg"]') });
+    const heading = album.locator('h2');
+    const original = await heading.elementHandle();
+    const names = { ko: '정보 및 제어 학술대회', en: 'Conference on Information and Control Systems' };
+    for (const lang of ['ko', 'en', 'ko']) {
+      await page.locator(`[data-lang="${lang}"]`).click();
+      const other = lang === 'en' ? 'ko' : 'en';
+      assert.equal((await heading.innerText()).replace(/\s+/g, ' '), `CICS 2022 ${names[lang]}`);
+      assert.ok(!(await album.locator('.album__head').innerText()).includes(names[other]));
+      assert.ok(await original.evaluate(el => el.isConnected));
+      assert.equal(new URL(page.url()).hash, '#2022');
+      const controls = album.locator('.album__grid, .album__page');
+      assert.equal(await controls.count(), 3);
+      for (const label of await controls.evaluateAll(els => els.map(el => el.getAttribute('aria-label')))) {
+        assert.ok(label.includes('CICS 2022') && label.includes(names[lang]) && !label.includes(names[other]));
+      }
+    }
+    await page.locator('[data-lang="en"]').click();
+    await page.reload();
+    assert.equal((await heading.innerText()).replace(/\s+/g, ' '), `CICS 2022 ${names.en}`);
+  });
+
+  await check('Conference albums include edition, date range, country, city and venue in both languages', async page => {
+    await page.goto(`${base}/gallery.html?lang=en`);
+    // Include the older albums even when they fall beyond the first lazy chunk.
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    for (const lang of ['en', 'ko']) {
+      await page.locator(`[data-lang="${lang}"]`).click();
+      const rows = await page.locator('#gallery .album__head').evaluateAll(els => els.map(el => ({
+        title: el.querySelector('h2').innerText.split('\n')[0],
+        meta: el.querySelector('.album__meta').innerText.replace(/\s+/g, ' '),
+      })));
+      const expected = lang === 'ko' ? {
+        'ICT4sHealth 2026': '2026년 12월 20일~23일 · 일본 · 교토 · 호텔 엘시엔트 교토 하치조구치',
+        'IFAC 2026': '2026년 8월 23일~28일 · 대한민국 · 부산 · 벡스코',
+        'EBRC&HOME 2024': '2024년 6월 24일~28일 · 일본 · 도쿄 · 호텔 마이스테이스 오차노미즈 컨퍼런스 센터',
+        'ICT4sHealth&Home 2023': '2023년 12월 18일~22일 · 베트남 · 다낭 · 그랜드 투란 호텔',
+        'CICS 2022': '2022년 10월 19일~22일 · 대한민국 · 평창 · 알펜시아 컨벤션센터',
+      } : {
+        'ICT4sHealth 2026': 'December 20–23, 2026 · Japan · Kyoto · Hotel Elcient Kyoto Hachijoguchi',
+        'IFAC 2026': 'August 23–28, 2026 · Republic of Korea · Busan · BEXCO',
+        'EBRC&HOME 2024': 'June 24–28, 2024 · Japan · Tokyo · Hotel Mystays Ochanomizu Conference Center',
+        'ICT4sHealth&Home 2023': 'December 18–22, 2023 · Vietnam · Da Nang · Grand Tourane Hotel',
+        'CICS 2022': 'October 19–22, 2022 · Republic of Korea · Pyeongchang · Alpensia Convention Center',
+      };
+      for (const [title, details] of Object.entries(expected)) {
+        assert.ok(rows.find(row => row.title === title)?.meta.startsWith(details), `${title}: ${details}`);
+      }
+    }
+  });
+
   await check('Gallery metadata, thumbnail descriptions and viewer captions switch together', async page => {
     await page.goto(`${base}/gallery.html?lang=ko#2026`);
     const album = page.locator('#gallery .album').filter({ hasText: 'The 23rd IFAC World Congress' });
@@ -251,8 +304,8 @@ export async function runLanguageChecks(browser, base) {
       assert.ok(await first.evaluate(el => el.isConnected), 'The strip must not be rebuilt');
       const text = lang === 'ko' ? ko : en;
       const count = lang === 'ko' ? `사진 ${n}장` : `${n} photos`;
-      const where = lang === 'ko' ? '2026년 8월 · 대한민국 부산' : 'August 2026 · Busan, Republic of Korea';
-      assert.equal(await album.locator('.album__meta').innerText(), `${where} · ${count}`);
+      assert.equal(await album.locator('.album__name').innerText(), 'The 23rd IFAC World Congress');
+      assert.ok((await album.locator('.album__meta').innerText()).replace(/\s+/g, ' ').endsWith(` · ${count}`));
       assert.ok((await album.locator('.album__grid').getAttribute('aria-label')).endsWith(count));
       assert.equal(await shots.first().locator('img').getAttribute('alt'), text);
       await first.click();

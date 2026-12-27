@@ -5,18 +5,20 @@
    Keep them under about 300 KB each and strip the camera metadata
    first -- phone photos carry GPS coordinates.
 
-   Keep the official title; `titleKo` is an optional Korean subtitle.
-   Supply date, place and photo alt (also the caption) in both languages.
+   Give each conference its edition's acronym, without the year.
+   For domestic conferences, `titleKo` replaces `title` in Korean.
+   Give the full event dates, country, city, venue and each photo's
+   alt (also its caption) in both languages.
    --------------------------------------------------------------- */
 
 const GALLERY = [
   {
+    acronym: "ICT4sHealth",
     title: "The 10th International Conference on ICT for Smart Health",
-    date: { en: "December 2026", ko: "2026년 12월" },
-    place: {
-      en: "Hotel Elcient Kyoto Hachijoguchi, Kyoto, Japan",
-      ko: "일본 교토 호텔 엘시엔트 교토 하치조구치",
-    },
+    date: { en: "December 20–23, 2026", ko: "2026년 12월 20일~23일" },
+    country: { en: "Japan", ko: "일본" },
+    city: { en: "Kyoto", ko: "교토" },
+    venue: { en: "Hotel Elcient Kyoto Hachijoguchi", ko: "호텔 엘시엔트 교토 하치조구치" },
     photos: [
       {
         src: "assets/img/gallery/ict4shealth-2026-1.jpg",
@@ -49,9 +51,12 @@ const GALLERY = [
     ],
   },
   {
+    acronym: "IFAC",
     title: "The 23rd IFAC World Congress",
-    date: { en: "August 2026", ko: "2026년 8월" },
-    place: { en: "Busan, Republic of Korea", ko: "대한민국 부산" },
+    date: { en: "August 23–28, 2026", ko: "2026년 8월 23일~28일" },
+    country: { en: "Republic of Korea", ko: "대한민국" },
+    city: { en: "Busan", ko: "부산" },
+    venue: { en: "BEXCO", ko: "벡스코" },
     photos: [
       {
         src: "assets/img/gallery/ifac-2026-1.jpg",
@@ -77,11 +82,14 @@ const GALLERY = [
     ],
   },
   {
+    acronym: "EBRC&HOME",
     title: "The 6th Engineering in Biomedical and Rehabilitation & Home Conference",
-    date: { en: "June 2024", ko: "2024년 6월" },
-    place: {
-      en: "Hotel Mystays Ochanomizu Conference Center, Tokyo, Japan",
-      ko: "일본 도쿄 호텔 마이스테이스 오차노미즈 컨퍼런스 센터",
+    date: { en: "June 24–28, 2024", ko: "2024년 6월 24일~28일" },
+    country: { en: "Japan", ko: "일본" },
+    city: { en: "Tokyo", ko: "도쿄" },
+    venue: {
+      en: "Hotel Mystays Ochanomizu Conference Center",
+      ko: "호텔 마이스테이스 오차노미즈 컨퍼런스 센터",
     },
     photos: [
       {
@@ -108,9 +116,12 @@ const GALLERY = [
     ],
   },
   {
+    acronym: "ICT4sHealth&Home",
     title: "The 7th International Conference on ICT for Smart Health & Home",
-    date: { en: "December 2023", ko: "2023년 12월" },
-    place: { en: "Grand Tourane Hotel, Da Nang, Vietnam", ko: "베트남 다낭 그랜드 투란 호텔" },
+    date: { en: "December 18–22, 2023", ko: "2023년 12월 18일~22일" },
+    country: { en: "Vietnam", ko: "베트남" },
+    city: { en: "Da Nang", ko: "다낭" },
+    venue: { en: "Grand Tourane Hotel", ko: "그랜드 투란 호텔" },
     photos: [
       {
         src: "assets/img/gallery/ict4shealth-2023-1.jpg",
@@ -129,10 +140,13 @@ const GALLERY = [
     ],
   },
   {
+    acronym: "CICS",
     title: "Conference on Information and Control Systems",
-    titleKo: "2022년도 정보 및 제어 학술대회",
-    date: { en: "October 2022", ko: "2022년 10월" },
-    place: { en: "Alpensia Convention Center, Pyeongchang", ko: "평창 알펜시아 컨벤션센터" },
+    titleKo: "정보 및 제어 학술대회",
+    date: { en: "October 19–22, 2022", ko: "2022년 10월 19일~22일" },
+    country: { en: "Republic of Korea", ko: "대한민국" },
+    city: { en: "Pyeongchang", ko: "평창" },
+    venue: { en: "Alpensia Convention Center", ko: "알펜시아 컨벤션센터" },
     photos: [
       {
         src: "assets/img/gallery/cics-2022-1.jpg",

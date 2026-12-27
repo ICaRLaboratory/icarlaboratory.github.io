@@ -44,6 +44,7 @@
 ## 문구·언어·사실 정보
 
 - 메뉴와 페이지의 큰 제목은 기존 영문 정책을 유지하고, 번역 대상으로 정한 본문·정보는 선택 언어만 표시합니다. 페이지별 명시적 바인딩이 기준이며 일괄 번역하지 않습니다.
+- Gallery 학술대회 앨범은 `약어 연도` 아래에 정식 명칭을 표시합니다. 국내 학회명은 선택한 언어로만 표시하고, 국제학회명은 개최국에 관계없이 공식 영문명을 유지합니다. 세부 정보는 두 언어 모두 `개최 기간 · 국가 · 도시 · 행사장 · 사진 수` 순서입니다.
 - Teaching은 표기명이며 주소는 `lecture.html`, 큰 제목은 `Courses taught.`입니다.
 - 홈 논문 영역은 `Publications` / `Recent publications`, 연구과제 제목은 `Research projects.`입니다.
 - 시뮬레이터 설명은 조건·제어 동작·평가 지표를 직접 기술합니다. 문체 수정으로 제어식·파라미터·가정·수치 결과를 바꾸지 않습니다.
@@ -53,7 +54,7 @@
 ## 검증 연결
 
 - `tests/info-typography-interactions.mjs`: 강의 연도·과제 상태의 본문 글꼴, 크기, 굵기, 자간, 내용 보존, 언어 전환, 320/390/768/1280px 및 확대 글자 배치.
-- `tests/language-interactions.mjs`: Teaching 표기, 과목명·학부/대학원·연도의 선택 언어와 데이터 일치.
+- `tests/language-interactions.mjs`: Teaching 표기, 과목명·학부/대학원·연도 및 Gallery 학회명·기간·개최지·사진 설명의 언어 전환.
 - `tests/enlarged-layout-interactions.mjs`: 실제 브라우저 기본 글자 설정에서 강의명·연도 겹침과 줄바꿈. CSS 글자 확대 실험과 구분합니다.
 - `tests/accessibility-interactions.mjs`: 실제 배경에서의 색 대비 및 인쇄 표시.
 - 버튼·구역 링크·CV 예외는 `tests/README.md`의 해당 상호작용 검사에서 확인합니다.

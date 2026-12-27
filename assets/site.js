@@ -1053,29 +1053,36 @@ function albumPhoto({ src, alt }) {
    chunk: uncapped, a twentieth album would sit blank for 1.6s after it
    scrolled into view. */
 function albumCard(a, i) {
+  const short = a.acronym ? [a.acronym, albumYear(a)].filter(Boolean).join(" ") : "";
+  const title = a.titleKo ? { en: a.title, ko: a.titleKo } : a.title;
+  const prefix = short ? `${short}, ` : "";
+  const en = prefix + a.title, ko = prefix + (a.titleKo || a.title);
   const n = a.photos.length;
   const count = { en: n === 1 ? "1 photo" : `${n} photos`, ko: `사진 ${n}장` };
-  const meta = [a.date, a.place, count].filter(Boolean).map(localized).join(" &middot; ");
+  const details = [a.date, a.country, a.city, a.venue ?? a.place]
+    .filter(Boolean).map(localized).join("&nbsp;&middot; ");
+  const meta = (details ? details + "&nbsp;&middot;&nbsp;" : "") + localized(count);
   return `
     <section class="album" data-reveal style="--d:${Math.min(i, 6) * 80}ms">
       <div class="album__head">
-        <h2 class="album__title">${esc(a.title)}</h2>
-        ${a.titleKo ? `<div class="album__ko" lang="ko">${esc(a.titleKo)}</div>` : ""}
+        <h2 class="album__title" lang="en">${short
+          ? `${esc(short)} <span class="album__name">${localized(title)}</span>`
+          : localized(title)}</h2>
         <div class="album__meta">${meta}</div>
       </div>
       <div class="album__strip">
         <div class="album__grid" tabindex="0" role="group"
-             ${localizedLabel(`${a.title}, ${count.en}`, `${a.title}, ${count.ko}`)}>
+             ${localizedLabel(`${en}, ${count.en}`, `${ko}, ${count.ko}`)}>
           ${a.photos.map(albumPhoto).join("")}
         </div>
         <button class="album__page album__page--prev" type="button" hidden
-                ${localizedLabel(`Earlier photos in ${a.title}`, `${a.title} 이전 사진`)}>
+                ${localizedLabel(`Earlier photos in ${en}`, `${ko} 이전 사진`)}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M15 5l-7 7 7 7"/></svg>
         </button>
         <button class="album__page album__page--next" type="button" hidden
-                ${localizedLabel(`More photos in ${a.title}`, `${a.title} 다음 사진`)}>
+                ${localizedLabel(`More photos in ${en}`, `${ko} 다음 사진`)}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M9 5l7 7-7 7"/></svg>

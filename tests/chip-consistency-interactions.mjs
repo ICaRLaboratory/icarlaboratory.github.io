@@ -121,7 +121,16 @@ export async function runChipConsistencyChecks(browser, base) {
       await page.goto(`${base}/gallery.html?lang=${lang}`);
       await page.evaluate(() => document.fonts.ready);
       await readable('.album__meta', 14.4, 'rgb(10, 10, 10)');
-      await readable('.album__ko', 16, 'rgb(10, 10, 10)');
+      await readable('.album__name', 16, 'rgb(10, 10, 10)');
+      const splitCities = await page.locator('.album__meta').evaluateAll(rows => rows.flatMap(row => {
+        const city = row.children[2];
+        if (!city) return [];
+        const range = document.createRange();
+        range.selectNodeContents(city);
+        const lines = new Set([...range.getClientRects()].map(r => Math.round(r.top)));
+        return lines.size > 1 ? [city.textContent] : [];
+      }));
+      assert.deepEqual(splitCities, [], 'A city name must not split across lines');
       await page.locator('.shot').first().click();
       await readable('.lightbox[open] figcaption', 16, 'rgb(250, 250, 250)');
       await page.keyboard.press('Escape');
