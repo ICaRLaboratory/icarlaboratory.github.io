@@ -122,6 +122,11 @@ export async function runChipConsistencyChecks(browser, base) {
       await page.evaluate(() => document.fonts.ready);
       await readable('.album__meta', 14.4, 'rgb(10, 10, 10)');
       await readable('.album__name', 16, 'rgb(10, 10, 10)');
+      const brokenTitles = await page.locator('.album__title').evaluateAll(titles => titles.filter(el => {
+        const line = parseFloat(getComputedStyle(el).lineHeight);
+        return el.scrollWidth > el.clientWidth + 1 || (innerWidth >= 1280 && el.clientHeight > line + 1);
+      }).map(el => el.innerText));
+      assert.deepEqual(brokenTitles, [], 'Album titles fit one desktop line and reflow without clipping on phones');
       const splitCities = await page.locator('.album__meta').evaluateAll(rows => rows.flatMap(row => {
         const city = row.children[2];
         if (!city) return [];

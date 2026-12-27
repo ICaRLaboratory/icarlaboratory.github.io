@@ -1055,8 +1055,8 @@ function albumPhoto({ src, alt }) {
 function albumCard(a, i) {
   const short = a.acronym ? [a.acronym, albumYear(a)].filter(Boolean).join(" ") : "";
   const title = a.titleKo ? { en: a.title, ko: a.titleKo } : a.title;
-  const prefix = short ? `${short}, ` : "";
-  const en = prefix + a.title, ko = prefix + (a.titleKo || a.title);
+  const suffix = short ? ` (${short})` : "";
+  const en = a.title + suffix, ko = (a.titleKo || a.title) + suffix;
   const n = a.photos.length;
   const count = { en: n === 1 ? "1 photo" : `${n} photos`, ko: `사진 ${n}장` };
   const details = [a.date, a.country, a.city, a.venue ?? a.place]
@@ -1065,9 +1065,8 @@ function albumCard(a, i) {
   return `
     <section class="album" data-reveal style="--d:${Math.min(i, 6) * 80}ms">
       <div class="album__head">
-        <h2 class="album__title" lang="en">${short
-          ? `${esc(short)} <span class="album__name">${localized(title)}</span>`
-          : localized(title)}</h2>
+        <h2 class="album__title" lang="en"><span class="album__name">${localized(title)}</span>${
+          short ? ` <span class="album__edition">(${esc(short)})</span>` : ""}</h2>
         <div class="album__meta">${meta}</div>
       </div>
       <div class="album__strip">

@@ -239,19 +239,20 @@ export async function runLanguageChecks(browser, base) {
     for (const lang of ['ko', 'en', 'ko']) {
       await page.locator(`[data-lang="${lang}"]`).click();
       const other = lang === 'en' ? 'ko' : 'en';
-      assert.equal((await heading.innerText()).replace(/\s+/g, ' '), `CICS 2022 ${names[lang]}`);
+      const title = `${names[lang]} (CICS 2022)`;
+      assert.equal(await heading.innerText(), title);
       assert.ok(!(await album.locator('.album__head').innerText()).includes(names[other]));
       assert.ok(await original.evaluate(el => el.isConnected));
       assert.equal(new URL(page.url()).hash, '#2022');
       const controls = album.locator('.album__grid, .album__page');
       assert.equal(await controls.count(), 3);
       for (const label of await controls.evaluateAll(els => els.map(el => el.getAttribute('aria-label')))) {
-        assert.ok(label.includes('CICS 2022') && label.includes(names[lang]) && !label.includes(names[other]));
+        assert.ok(label.includes(title) && !label.includes(names[other]));
       }
     }
     await page.locator('[data-lang="en"]').click();
     await page.reload();
-    assert.equal((await heading.innerText()).replace(/\s+/g, ' '), `CICS 2022 ${names.en}`);
+    assert.equal(await heading.innerText(), `${names.en} (CICS 2022)`);
   });
 
   await check('Conference albums include edition, date range, country, city and venue in both languages', async page => {
@@ -261,7 +262,7 @@ export async function runLanguageChecks(browser, base) {
     for (const lang of ['en', 'ko']) {
       await page.locator(`[data-lang="${lang}"]`).click();
       const rows = await page.locator('#gallery .album__head').evaluateAll(els => els.map(el => ({
-        title: el.querySelector('h2').innerText.split('\n')[0],
+        title: el.querySelector('h2').innerText,
         meta: el.querySelector('.album__meta').innerText.replace(/\s+/g, ' '),
       })));
       const expected = lang === 'ko' ? {
@@ -277,8 +278,8 @@ export async function runLanguageChecks(browser, base) {
         'ICT4sHealth&Home 2023': 'December 18–22, 2023 · Vietnam · Da Nang · Grand Tourane Hotel',
         'CICS 2022': 'October 19–22, 2022 · Republic of Korea · Pyeongchang · Alpensia Convention Center',
       };
-      for (const [title, details] of Object.entries(expected)) {
-        assert.ok(rows.find(row => row.title === title)?.meta.startsWith(details), `${title}: ${details}`);
+      for (const [edition, details] of Object.entries(expected)) {
+        assert.ok(rows.find(row => row.title.endsWith(` (${edition})`))?.meta.startsWith(details), `${edition}: ${details}`);
       }
     }
   });
@@ -304,7 +305,7 @@ export async function runLanguageChecks(browser, base) {
       assert.ok(await first.evaluate(el => el.isConnected), 'The strip must not be rebuilt');
       const text = lang === 'ko' ? ko : en;
       const count = lang === 'ko' ? `사진 ${n}장` : `${n} photos`;
-      assert.equal(await album.locator('.album__name').innerText(), 'The 23rd IFAC World Congress');
+      assert.equal(await album.locator('h2').innerText(), 'The 23rd IFAC World Congress (IFAC 2026)');
       assert.ok((await album.locator('.album__meta').innerText()).replace(/\s+/g, ' ').endsWith(` · ${count}`));
       assert.ok((await album.locator('.album__grid').getAttribute('aria-label')).endsWith(count));
       assert.equal(await shots.first().locator('img').getAttribute('alt'), text);
