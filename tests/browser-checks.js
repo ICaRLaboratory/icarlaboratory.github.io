@@ -83,7 +83,7 @@ window.testsDone = false;
     first.focus();
     check('returning to mobile keeps collapsed links unfocusable', doc.activeElement !== first && button.getAttribute('aria-expanded') === 'false');
     for (const page of ['index.html', 'research.html', 'members.html', 'publications.html',
-      'lecture.html', 'gallery.html', 'contact.html']) {
+      'lecture.html', 'gallery.html', 'news.html', 'contact.html']) {
       await navigate('../' + page);
       const pageDoc = frame.contentDocument;
       await refreshStyles(pageDoc);

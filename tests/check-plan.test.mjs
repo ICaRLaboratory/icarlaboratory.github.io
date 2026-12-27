@@ -28,6 +28,9 @@ test('routes accumulate, shared or unknown changes and empty diffs default to fu
   const plan = planFor(['assets/img/gallery/photo.jpg', 'data/news.js', 'lecture.html']);
   for (const group of ['basic', 'gallery', 'news', 'teaching']) assert.equal(plan.filter(x => x === group).length, 1);
   assert.deepEqual(planFor(['README.md']), ['basic']);
+  for (const path of ['news.html', 'data/news.js', 'assets/news-archive.js'])
+    assert.deepEqual(planFor([path]), ['basic', 'news']);
+  assert.ok(planFor(['data/gallery.js']).includes('news'));
   for (const path of ['assets/sim.js', 'assets/three/camera.js', 'assets/vendor/three.js', 'research.html']) {
     assert.ok(planFor([path]).includes('simulator'), path);
   }

@@ -3,7 +3,8 @@ import { fileURLToPath } from 'node:url';
 
 // Keep these independent of the pages: a missing dataset can leave an empty but well-sized section.
 const pages = {
-  index: ['#recent .pub', 'members', 'publications', 'projects', 'news'],
+  index: ['#recent .pub', 'members', 'publications', 'projects', 'news', 'gallery'],
+  news: ['#newsarchive .news__item', 'news', 'gallery'],
   research: ['#projects > *', 'publications', 'projects'],
   members: ['#advisor > *', 'members'],
   publications: ['#publist .pub', 'members', 'publications'],

@@ -345,9 +345,7 @@ main:focus { outline: none; }
 
 /* ---------- news ---------- */
 
-/* A short-lived band under the hero. renderNews() sets [hidden] when
-   nothing is inside the window, and the rule below has to restate
-   display:none because .news sets its own display. */
+/* Recent news under the hero; its archive entrance survives list expiry. */
 .news {
   background: var(--bg-soft);
   border-bottom: 1px solid var(--line-soft);
@@ -425,6 +423,20 @@ main:focus { outline: none; }
   transition: border-color 0.16s;
 }
 .news__links .news__link:hover { border-color: currentColor; }
+
+/* The archive entrance is not inside the expiring list. */
+.news__content { min-width: 0; }
+.news__list[hidden] { display: none; }
+.news__archive { display: inline-block; margin-top: 0.85rem; font-size: 0.88rem; }
+.news__list[hidden] + .news__archive { margin-top: 0.35rem; }
+.news-year + .news-year { margin-top: 2.5rem; }
+.news-year__title { margin-bottom: 1rem; padding-bottom: 0.65rem; border-bottom: 1px solid var(--line); }
+.news-archive__item { grid-template-columns: 8.5rem 1fr; padding-block: 0.6rem; scroll-margin-top: 6rem; }
+.news-archive__controls { margin-top: 2rem; }
+.news-archive__count { color: var(--dim); font-size: 0.85rem; margin-bottom: 0.8rem; }
+.news-archive__more[hidden] { display: none; }
+.album[id], .shot[id] { scroll-margin-top: 6rem; }
+@media print { .news-archive__controls { display: none; } }
 
 @media (max-width: 640px) {
   .news__inner { grid-template-columns: 1fr; gap: 0.85rem; }

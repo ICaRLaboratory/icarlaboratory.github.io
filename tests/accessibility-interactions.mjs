@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-const pages = ['index', 'research', 'members', 'publications', 'lecture', 'gallery', 'contact'];
+const pages = ['index', 'research', 'members', 'publications', 'lecture', 'gallery', 'news', 'contact'];
 
 export async function runAccessibilityChecks(browser, base, axeSource) {
   const results = [];

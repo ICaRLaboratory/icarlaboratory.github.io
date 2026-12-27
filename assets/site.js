@@ -317,7 +317,7 @@ function initReveal() {
   const targets = $$("[data-reveal]:not(.is-in)");
   if (!targets.length) return;
 
-  if (!("IntersectionObserver" in window)) {
+  if (typeof IntersectionObserver !== "function") {
     targets.forEach((t) => t.classList.add("is-in"));
     return;
   }
@@ -682,21 +682,40 @@ function newsDay(iso) {
     d.getDate() === +m[3] ? d : null;
 }
 
-/* The newest few items, but only while one of them is actually recent:
-   a fresh post carries the previous couple back onto the page with it,
-   and a quiet stretch takes the whole band down rather than leaving
-   last spring's news sitting under the hero. */
-function currentNews(now = new Date()) {
+/* Public history has no expiry or item limit. Future/invalid dates are not rendered. */
+function publishedNews(now = new Date()) {
   if (typeof NEWS === "undefined") return [];
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const window = (typeof NEWS_WINDOW_DAYS === "number" ? NEWS_WINDOW_DAYS : 14);
-  const max = (typeof NEWS_MAX_ITEMS === "number" ? NEWS_MAX_ITEMS : 3);
-  const age = (n) => Math.round((today - n.day) / 86400000);
-  const posted = NEWS
-    .map((n) => ({ ...n, day: newsDay(n.date) }))
-    .filter((n) => n.day && age(n) >= 0)    /* a real date, and due */
+  return NEWS.map((n) => ({ ...n, day: newsDay(n.date) }))
+    .filter((n) => n.day && n.day <= today)
     .sort((a, b) => b.day - a.day);
-  return posted.some((n) => age(n) < window) ? posted.slice(0, max) : [];
+}
+
+/* Preserve the home's freshness rule; only the archive ignores expiry. */
+function currentNews(now = new Date()) {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const window = typeof NEWS_WINDOW_DAYS === "number" ? NEWS_WINDOW_DAYS : 14;
+  const max = typeof NEWS_MAX_ITEMS === "number" ? NEWS_MAX_ITEMS : 3;
+  const posted = publishedNews(now);
+  return posted.some((n) => Math.round((today - n.day) / 86400000) < window)
+    ? posted.slice(0, max) : [];
+}
+
+/* Only Gallery owns photos. News stores stable references, never copies. */
+function newsGalleryLink(n) {
+  if (!n.gallery || typeof n.gallery.albumId !== "string" || !n.gallery.albumId || typeof GALLERY === "undefined") return null;
+  const album = GALLERY.find((a) => a.id === n.gallery.albumId);
+  if (!album || !album.photos.length) return null;
+  const photoId = n.gallery.photoId;
+  if (photoId && !album.photos.some((p) => p.id === photoId)) return null;
+  const params = new URLSearchParams({ album: album.id });
+  if (photoId) params.set("photo", photoId);
+  const year = albumYear(album);
+  return {
+    href: "gallery.html?" + params + (year ? "#" + year : ""),
+    label: { en: "Photos · " + album.photos.length, ko: "사진 " + album.photos.length + "장" },
+    gallery: true,
+  };
 }
 
 const NEWS_MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
@@ -716,32 +735,33 @@ function renderRecruiting() {
     `<span${ko}>${esc(t(r.title))}</span> <a class="recruit__link" href="contact.html#email">${localized({ en: "Email address", ko: "이메일 주소 보기" })}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>`;
 }
 
+function newsItemMarkup(n, archive = false) {
+  const label = archive ? localized(n.title) : esc(t(n.title));
+  const ko = LANG === "ko" && n.title && n.title.ko ? ' lang="ko"' : "";
+  const body = n.href ? '<a class="news__link" href="' + esc(n.href) + '">' + label + '</a>' : label;
+  const links = [...(n.links || [])];
+  const gallery = newsGalleryLink(n);
+  if (gallery && !links.some((link) => link.href === gallery.href)) links.push(gallery);
+  const actions = links.map((link) => '<a class="news__link"' +
+    (link.gallery ? ' data-news-gallery' : '') + ' href="' + esc(link.href) + '">' +
+    (archive ? localized(link.label) : esc(t(link.label))) +
+    (link.gallery ? ' <span aria-hidden="true">→</span>' : '') + '</a>').join("");
+  const stamp = archive ? n.date : NEWS_MONTH[n.day.getMonth()] + " " + n.day.getDate();
+  return '<li class="news__item' + (archive ? ' news-archive__item' : '') + '" tabindex="-1">' +
+    '<time class="news__date" datetime="' + esc(n.date) + '">' + esc(stamp) + '</time>' +
+    '<span class="news__text"' + (archive ? '' : ko) + '>' + body +
+    (actions ? '<span class="news__links">' + actions + '</span>' : '') + '</span></li>';
+}
+
 function renderNews() {
   const band = $("#news");
   if (!band) return;
+  /* Keep the archive entrance even when the home list has expired. */
+  band.hidden = !publishedNews().length;
   const items = currentNews();
-  /* Nothing inside the window: drop the band rather than leave a gap. */
-  if (!items.length) { band.hidden = true; return; }
-  band.hidden = false;
-
-  const list = items.map((n) => {
-    const label = t(n.title);
-    const ko = LANG === "ko" && n.title && n.title.ko ? ' lang="ko"' : "";
-    const body = n.href
-      ? `<a class="news__link" href="${esc(n.href)}">${esc(label)}</a>`
-      : esc(label);
-    const links = (n.links || []).map((link) =>
-      `<a class="news__link" href="${esc(link.href)}">${esc(t(link.label))}</a>`
-    ).join("");
-    const actions = links ? `<span class="news__links">${links}</span>` : "";
-    const stamp = `${NEWS_MONTH[n.day.getMonth()]} ${n.day.getDate()}`;
-    return `<li class="news__item">
-        <time class="news__date" datetime="${esc(n.date)}">${stamp}</time>
-        <span class="news__text"${ko}>${body}${actions}</span>
-      </li>`;
-  }).join("");
-
-  $("#newslist", band).innerHTML = list;
+  const list = $("#newslist", band);
+  list.hidden = !items.length;
+  list.innerHTML = items.map((n) => newsItemMarkup(n)).join("");
 }
 
 function renderHome() {
@@ -1040,11 +1060,12 @@ const GALLERY_CHUNK = 6;
    rest. Five plus All is one row on a phone. */
 const GALLERY_YEAR_CHIPS = 5;
 
-function albumPhoto({ src, alt }) {
+function albumPhoto({ id, src, alt }, albumId) {
+  const photoAttrs = id && albumId ? ' id="photo-' + esc(albumId) + '-' + esc(id) + '"' : "";
   const text = esc(t(alt));
   const binding = isPair(alt) ? ` data-alt-en="${esc(alt.en)}" data-alt-ko="${esc(alt.ko || alt.en)}"` : "";
   return `
-    <button class="shot" type="button" data-src="${esc(src)}" data-alt="${text}">
+    <button class="shot"${photoAttrs} type="button" data-src="${esc(src)}" data-alt="${text}">
       <img src="${esc(src)}" alt="${text}"${binding} loading="lazy">
     </button>`;
 }
@@ -1053,6 +1074,8 @@ function albumPhoto({ src, alt }) {
    chunk: uncapped, a twentieth album would sit blank for 1.6s after it
    scrolled into view. */
 function albumCard(a, i) {
+  const albumAttrs = a.id ? ' id="album-' + esc(a.id) + '" tabindex="-1" aria-labelledby="album-title-' + esc(a.id) + '"' : "";
+  const titleAttrs = a.id ? ' id="album-title-' + esc(a.id) + '"' : "";
   const short = a.acronym ? [a.acronym, albumYear(a)].filter(Boolean).join(" ") : "";
   const title = a.titleKo ? { en: a.title, ko: a.titleKo } : a.title;
   const suffix = short ? ` (${short})` : "";
@@ -1063,16 +1086,16 @@ function albumCard(a, i) {
     .filter(Boolean).map(localized).join("&nbsp;&middot; ");
   const meta = (details ? details + "&nbsp;&middot;&nbsp;" : "") + localized(count);
   return `
-    <section class="album" data-reveal style="--d:${Math.min(i, 6) * 80}ms">
+    <section class="album"${albumAttrs} data-reveal style="--d:${Math.min(i, 6) * 80}ms">
       <div class="album__head">
-        <h2 class="album__title" lang="en"><span class="album__name">${localized(title)}</span>${
+        <h2 class="album__title"${titleAttrs} lang="en"><span class="album__name">${localized(title)}</span>${
           short ? ` <span class="album__edition">(${esc(short)})</span>` : ""}</h2>
         <div class="album__meta">${meta}</div>
       </div>
       <div class="album__strip">
         <div class="album__grid" tabindex="0" role="group"
              ${localizedLabel(`${en}, ${count.en}`, `${ko}, ${count.ko}`)}>
-          ${a.photos.map(albumPhoto).join("")}
+          ${a.photos.map((p) => albumPhoto(p, a.id)).join("")}
         </div>
         <button class="album__page album__page--prev" type="button" hidden
                 ${localizedLabel(`Earlier photos in ${en}`, `${ko} 이전 사진`)}>
@@ -1150,6 +1173,19 @@ function syncStrip(strip) {
   if (next) next.hidden = hideNext;
 }
 
+/* Query references are independent of existing #year and native anchors. */
+function galleryTarget(search = location.search) {
+  if (typeof GALLERY === "undefined") return null;
+  const params = new URLSearchParams(search);
+  if (params.getAll("album").length !== 1 || params.getAll("photo").length > 1) return null;
+  const id = params.get("album");
+  if (!id) return null;
+  const album = GALLERY.find((a) => a.id === id);
+  if (!album) return null;
+  const photo = album.photos.find((p) => p.id === params.get("photo")) || null;
+  return { album, photo, year: albumYear(album) };
+}
+
 function renderGallery() {
   const host = $("#gallery");
   if (!host || typeof GALLERY === "undefined") return;
@@ -1165,7 +1201,7 @@ function renderGallery() {
   let shown = 0;           /* how much of it is in the page */
 
   const sentinel = $("#galmore");
-  const observer = sentinel && "IntersectionObserver" in window
+  const observer = sentinel && typeof IntersectionObserver === "function"
     ? new IntersectionObserver(
         (entries) => { if (entries.some((e) => e.isIntersecting)) addChunk(); },
         { rootMargin: "600px 0px" }
@@ -1214,23 +1250,23 @@ function renderGallery() {
      loader but asked for by click. It opens the row, not an album -- what is
      on screen stays on screen -- so the row is a way in, never a surprise. */
   const filters = $("#galfilters");
-  let active = "all";
+  const fromHash = () => {
+    const year = location.hash.slice(1);
+    return /^[0-9]{4}$/.test(year) && years.includes(Number(year)) ? year : "all";
+  };
+  const initialTarget = galleryTarget();
+  const targetKey = (target) => target.year ? String(target.year) : "all";
+  let active = initialTarget ? targetKey(initialTarget) : fromHash();
+  let syncFilters = () => {};
   if (filters && years.length > 1) {
     /* The year is in the address, so a year can be linked to and survives a
        reload: gallery.html#2022 opens on 2022 with its chip already on show,
        however far down the list that year has fallen. */
-    const fromHash = () => {
-      const y = (location.hash || "").replace(/^#/, "");
-      /* a year, not anything Number() is willing to read as one: an empty
-         hash is not the undated albums */
-      return /^\d{4}$/.test(y) && years.includes(Number(y)) ? y : "all";
-    };
     const reach = (key) =>
       Math.min(years.length,
                Math.max(GALLERY_YEAR_CHIPS,
                         key === "all" ? 0 : years.indexOf(Number(key)) + 1));
 
-    active = fromHash();
     let open = reach(active);
 
     const chip = (set, label) => `
@@ -1250,6 +1286,7 @@ function renderGallery() {
     };
 
     renderChips();
+    syncFilters = () => { open = reach(active); renderChips(); };
     filters.addEventListener("click", (e) => {
       const btn = e.target.closest(".chip");
       if (!btn) return;
@@ -1267,8 +1304,11 @@ function renderGallery() {
       active = btn.dataset.set;
       /* replaceState: shareable, without an anchor jump or Back-button noise */
       try {
-        history.replaceState(null, "",
-          active === "all" ? location.pathname + location.search : "#" + active);
+        const url = new URL(location.href);
+        url.searchParams.delete("album");
+        url.searchParams.delete("photo");
+        url.hash = active === "all" ? "" : active;
+        history.replaceState(history.state, "", url);
       } catch (e) { /* file:// and the like */ }
       $$(".chip", filters).forEach((c) => {
         const on = c === btn;
@@ -1283,19 +1323,6 @@ function renderGallery() {
       }
     });
 
-    /* someone edits the address, or follows a link to this page with a
-       different year on it */
-    window.addEventListener("hashchange", () => {
-      /* In-page navigation (notably the skip link's #main) is not a
-         filter request. Keep the current albums and keyboard targets. */
-      if (document.getElementById(location.hash.slice(1))) return;
-      const key = fromHash();
-      if (key === active) return;
-      active = key;
-      open = reach(key);
-      renderChips();
-      draw(key);
-    });
   } else if (filters) {
     filters.remove();
   }
@@ -1310,6 +1337,41 @@ function renderGallery() {
 
   /* The listener sits on the host, which the redraws keep, so this is once. */
   wireLightbox(host, ".shot");
+
+  function revealTarget(target) {
+    if (!target) return;
+    const index = list.indexOf(target.album);
+    if (index < 0) return;
+    while (shown <= index && shown < list.length) addChunk();
+    const album = document.getElementById("album-" + target.album.id);
+    if (!album) return;
+    album.classList.add("is-in");
+    const photo = target.photo && document.getElementById("photo-" + target.album.id + "-" + target.photo.id);
+    const destination = photo || album;
+    destination.scrollIntoView({ block: photo ? "center" : "start", inline: "center", behavior: "instant" });
+    destination.focus({ preventScroll: true });
+  }
+
+  function restoreTarget() {
+    /* Preserve real anchors, especially Skip, without stealing their focus. */
+    if (document.getElementById(location.hash.slice(1))) return;
+    const target = galleryTarget();
+    const key = target ? targetKey(target) : fromHash();
+    if (key !== active) {
+      active = key;
+      syncFilters();
+      draw(active);
+    }
+    if (target) {
+      const url = new URL(location.href);
+      url.hash = target.year ? String(target.year) : "";
+      if (url.href !== location.href) history.replaceState(history.state, "", url);
+      revealTarget(target);
+    }
+  }
+  window.addEventListener("hashchange", restoreTarget);
+  window.addEventListener("popstate", restoreTarget);
+  restoreTarget();
 }
 
 /* One viewer for the gallery photos and the research figures alike. A native

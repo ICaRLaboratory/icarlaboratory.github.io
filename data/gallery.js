@@ -5,6 +5,8 @@
    Keep them under about 300 KB each and strip the camera metadata
    first -- phone photos carry GPS coordinates.
 
+   Keep album/photo `id` values stable: news links reference them.
+   Album IDs are unique; photo IDs are unique within their album.
    Give each conference its edition's acronym, without the year.
    For domestic conferences, `titleKo` replaces `title` in Korean.
    Give the full event dates, country, city, venue and each photo's
@@ -13,6 +15,7 @@
 
 const GALLERY = [
   {
+    id: "ict4shealth-2026",
     acronym: "ICT4sHealth",
     title: "The 10th International Conference on ICT for Smart Health",
     date: { en: "December 20–23, 2026", ko: "2026년 12월 20일~23일" },
@@ -21,6 +24,7 @@ const GALLERY = [
     venue: { en: "Hotel Elcient Kyoto Hachijoguchi", ko: "호텔 엘시엔트 교토 하치조구치" },
     photos: [
       {
+        id: "ict4shealth-2026-1",
         src: "assets/img/gallery/ict4shealth-2026-1.jpg",
         alt: {
           en: "Lab members on a temple terrace overlooking Kyoto during ICT4sHealth 2026",
@@ -28,6 +32,7 @@ const GALLERY = [
         },
       },
       {
+        id: "ict4shealth-2026-2",
         src: "assets/img/gallery/ict4shealth-2026-2.jpg",
         alt: {
           en: "Lab members on the stone steps in front of a vermilion shrine gate in Kyoto",
@@ -35,6 +40,7 @@ const GALLERY = [
         },
       },
       {
+        id: "ict4shealth-2026-3",
         src: "assets/img/gallery/ict4shealth-2026-3.jpg",
         alt: {
           en: "Lab members posing beneath a Mario statue during the conference trip to Kyoto",
@@ -42,6 +48,7 @@ const GALLERY = [
         },
       },
       {
+        id: "ict4shealth-2026-4",
         src: "assets/img/gallery/ict4shealth-2026-4.jpg",
         alt: {
           en: "Lab members walking down a quiet street in Kyoto at night",
@@ -51,6 +58,7 @@ const GALLERY = [
     ],
   },
   {
+    id: "ifac-2026",
     acronym: "IFAC",
     title: "The 23rd IFAC World Congress",
     date: { en: "August 23–28, 2026", ko: "2026년 8월 23일~28일" },
@@ -59,6 +67,7 @@ const GALLERY = [
     venue: { en: "BEXCO", ko: "벡스코" },
     photos: [
       {
+        id: "ifac-2026-1",
         src: "assets/img/gallery/ifac-2026-1.jpg",
         alt: {
           en: "Lab members at the IFAC 2026 World Congress sign in Busan",
@@ -66,6 +75,7 @@ const GALLERY = [
         },
       },
       {
+        id: "ifac-2026-2",
         src: "assets/img/gallery/ifac-2026-2.jpg",
         alt: {
           en: "Lab members at the IFAC 2026 photo wall",
@@ -73,6 +83,7 @@ const GALLERY = [
         },
       },
       {
+        id: "ifac-2026-3",
         src: "assets/img/gallery/ifac-2026-3.jpg",
         alt: {
           en: "Banners from the first four IFAC World Congresses on display in Busan",
@@ -82,6 +93,7 @@ const GALLERY = [
     ],
   },
   {
+    id: "ebrc-home-2024",
     acronym: "EBRC&HOME",
     title: "The 6th Engineering in Biomedical and Rehabilitation & Home Conference",
     date: { en: "June 24–28, 2024", ko: "2024년 6월 24일~28일" },
@@ -93,6 +105,7 @@ const GALLERY = [
     },
     photos: [
       {
+        id: "ebrc-home-2024-1",
         src: "assets/img/gallery/ebrc-home-2024-1.jpg",
         alt: {
           en: "Lab members holding the EBRC&HOME 2024 banner in Tokyo",
@@ -100,6 +113,7 @@ const GALLERY = [
         },
       },
       {
+        id: "ebrc-home-2024-3",
         src: "assets/img/gallery/ebrc-home-2024-3.jpg",
         alt: {
           en: "Best Poster Paper Award certificate for Dong Hee Seo, Jin Woong Lee and Seok Young Lee at EBRC 2024 in Tokyo",
@@ -107,6 +121,7 @@ const GALLERY = [
         },
       },
       {
+        id: "ebrc-home-2024-2",
         src: "assets/img/gallery/ebrc-home-2024-2.jpg",
         alt: {
           en: "A lab member outside Shimbashi Station in Tokyo during the conference",
@@ -116,6 +131,7 @@ const GALLERY = [
     ],
   },
   {
+    id: "ict4shealth-2023",
     acronym: "ICT4sHealth&Home",
     title: "The 7th International Conference on ICT for Smart Health & Home",
     date: { en: "December 18–22, 2023", ko: "2023년 12월 18일~22일" },
@@ -124,6 +140,7 @@ const GALLERY = [
     venue: { en: "Grand Tourane Hotel", ko: "그랜드 투란 호텔" },
     photos: [
       {
+        id: "ict4shealth-2023-1",
         src: "assets/img/gallery/ict4shealth-2023-1.jpg",
         alt: {
           en: "Lab members outside the ICT4sHealth&Home 2023 venue in Da Nang",
@@ -131,6 +148,7 @@ const GALLERY = [
         },
       },
       {
+        id: "ict4shealth-2023-2",
         src: "assets/img/gallery/ict4shealth-2023-2.jpg",
         alt: {
           en: "Lab members at a night market in Da Nang during the conference",
@@ -140,6 +158,7 @@ const GALLERY = [
     ],
   },
   {
+    id: "cics-2022",
     acronym: "CICS",
     title: "Conference on Information and Control Systems",
     titleKo: "정보 및 제어 학술대회",
@@ -149,6 +168,7 @@ const GALLERY = [
     venue: { en: "Alpensia Convention Center", ko: "알펜시아 컨벤션센터" },
     photos: [
       {
+        id: "cics-2022-1",
         src: "assets/img/gallery/cics-2022-1.jpg",
         alt: {
           en: "Lab members outside the conference venue in Pyeongchang",
@@ -156,6 +176,7 @@ const GALLERY = [
         },
       },
       {
+        id: "cics-2022-3",
         src: "assets/img/gallery/cics-2022-3.jpg",
         alt: {
           en: "The Young Researcher Award certificate from the Information and Control Section",
@@ -163,6 +184,7 @@ const GALLERY = [
         },
       },
       {
+        id: "cics-2022-2",
         src: "assets/img/gallery/cics-2022-2.jpg",
         alt: {
           en: "Award recipients at the Information and Control Section general meeting",

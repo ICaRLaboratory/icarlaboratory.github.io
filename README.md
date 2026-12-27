@@ -17,8 +17,8 @@
 | 연구 과제 | `data/projects.js` |
 | 강의 | `data/courses.js` |
 | 사진 앨범 | `data/gallery.js` |
-| 홈페이지 공지 | `data/news.js` |
-| 각 페이지의 구조 | 루트의 `index.html`, `research.html`, `members.html`, `publications.html`, `lecture.html`, `gallery.html`, `contact.html` |
+| 홈·전체 뉴스 | `data/news.js` |
+| 각 페이지의 구조 | 루트의 `index.html`, `research.html`, `members.html`, `publications.html`, `lecture.html`, `gallery.html`, `news.html`, `contact.html` |
 | 공통 디자인 / Publications 디자인 | `assets/style.css` / `assets/publications.css` |
 | 메뉴·언어 전환·페이지 렌더링·검색·갤러리 | `assets/site.js` |
 | 홈 화면 애니메이션 / Research 시뮬레이터 | `assets/hero.js` / `assets/sim*.js` |
@@ -73,7 +73,11 @@ python3 /home/lsy/advisor-cv/tools/publications.py check --site "$PWD"
 - 웹용 사진은 최종 리사이즈와 JPEG 인코딩을 한 번만 수행하고, EXIF·GPS 등 메타데이터를 제거합니다. 기존 갤러리는 1400px 크기를 기준으로 제작했습니다.
 - `data/gallery.js`에는 최신 앨범부터 추가합니다. `acronym`에는 해당 회차의 약어만, `title`에는 공식 영문명을 적습니다. 국내 학회는 `titleKo`에 국문명을 추가하면 선택한 언어의 학회명만 표시됩니다.
 - 공식 개최 기간(`date`, 시작일~종료일)·국가(`country`)·도시(`city`)·행사장(`venue`)·사진 설명(`alt`)은 각각 `{ en, ko }`로 작성합니다. 약어 뒤의 연도와 연도 필터는 `date.en`에서 자동으로 가져옵니다. `alt`는 확대 화면의 설명에도 쓰입니다.
-- 공지는 `data/news.js`에서 관리합니다. 미래 날짜의 공지는 해당 날짜부터 노출되며, 최근 공지가 있는 동안 최신 공지 최대 3개를 표시합니다. 노출 기간 기준은 `NEWS_WINDOW_DAYS`입니다.
+- 공지는 `data/news.js`에서 한 번만 관리합니다. 홈은 기존 30일 기준과 최대 3개 노출 규칙을 유지하며, 최근 공지가 없어도 공개된 기록이 있으면 **전체 뉴스 보기** 링크를 남깁니다.
+- `news.html`은 같은 데이터의 공개된 모든 뉴스를 최신순·연도별로 보여 주며 12개씩 더 읽을 수 있습니다. 지난 뉴스는 삭제하지 않고 유지합니다. 미래 날짜·잘못된 날짜는 홈과 전체 목록에서 표시하지 않습니다. 날짜는 방문자 환경의 로컬 날짜 기준이며, 예약 항목도 공개 JS 파일에는 포함되므로 비밀 정보의 공개 예약 수단으로 사용하지 않습니다.
+- 사진 연결은 뉴스에 `gallery: { albumId: "ebrc-home-2024", photoId: "ebrc-home-2024-3" }`를 추가합니다. `photoId`를 생략하면 앨범 전체로 연결됩니다. 사진·캡션·순서는 `data/gallery.js`에서만 관리하며 사진 수는 자동 계산합니다. 기존 기사 원문·논문 링크와 함께 사용할 수 있고, 앨범 추가만으로 뉴스가 자동 생성되지는 않습니다.
+- 앨범과 사진의 `id`는 제목·캡션·순서를 바꿔도 유지합니다. 연결 주소는 `gallery.html?album=ebrc-home-2024&photo=ebrc-home-2024-3#2024` 형식입니다. 특정 사진을 지정하면 그 사진까지 이동하며, 클릭하거나 Enter를 누르면 기존 확대보기가 열립니다. 연도를 직접 바꾸면 앨범·사진 지정은 해제되고 기존 연도 링크·언어 설정은 유지됩니다.
+- 게시 전 `node --test tests/news.test.cjs`로 중복 ID·누락된 사진·잘못된 뉴스 연결을 확인합니다. 원본 사진이나 뉴스용 중복 사본은 공개 저장소에 추가하지 않습니다.
 - 연구 과제의 `status`는 `ongoing` 또는 `completed`로 구분합니다.
 
 ## 로컬 확인

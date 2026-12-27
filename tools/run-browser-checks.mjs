@@ -15,6 +15,7 @@ import { runMemberCVChecks } from '../tests/member-cv-interactions.mjs';
 import { runMemberCardLayoutChecks } from '../tests/member-card-layout-interactions.mjs';
 import { runKoreanLabelChecks } from '../tests/korean-label-interactions.mjs';
 import { runNewsLinksChecks } from '../tests/news-links-interactions.mjs';
+import { runNewsArchiveChecks } from '../tests/news-archive-interactions.mjs';
 import { runLightboxChecks } from '../tests/lightbox-interactions.mjs';
 import { runLanguageChecks } from '../tests/language-interactions.mjs';
 import { runInfoTypographyChecks } from '../tests/info-typography-interactions.mjs';
@@ -137,7 +138,7 @@ async function run() {
     [['members'], runMemberCardLayoutChecks, runMemberCVChecks, runMemberNavigationChecks],
     [['contact'], runContactMapLinkChecks],
     [['layout', 'members', 'contact', 'news'], runLinkArrowChecks],
-    [['news'], runNewsLinksChecks],
+    [['news'], runNewsLinksChecks, runNewsArchiveChecks],
     [['gallery'], runLightboxChecks],
     [['layout', 'teaching', 'gallery', 'research'], runLanguageChecks],
     [['teaching', 'research'], runInfoTypographyChecks],

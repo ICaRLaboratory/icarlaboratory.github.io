@@ -6,7 +6,7 @@ export async function runLinkArrowChecks(browser, base) {
   for (const width of [320, 1280]) {
     const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
     try {
-      for (const file of ['index', 'research', 'members', 'publications', 'gallery', 'lecture', 'contact', '404']) {
+      for (const file of ['index', 'research', 'members', 'publications', 'gallery', 'news', 'lecture', 'contact', '404']) {
         await page.goto(`${base}/${file}.html?lang=en`, { waitUntil: 'domcontentloaded' });
         for (const lang of ['en', 'ko']) {
           await page.locator(`[data-lang="${lang}"]`).click();

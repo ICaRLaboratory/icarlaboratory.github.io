@@ -1,13 +1,13 @@
 /* ---------------------------------------------------------------
-   Short-lived announcements for the top of the home page.
+   Lab announcements: recent items on Home, permanent history in news.html.
 
    The band shows the NEWS_MAX_ITEMS newest items, but only while at
    least one of them is younger than NEWS_WINDOW_DAYS. So posting
    something fresh brings the previous couple of items back up with it,
    and once everything has been quiet for that long the whole band
-   vanishes -- no empty heading, no gap. Nothing needs to be deleted by
-   hand; old entries can simply be left in the list, or cleared out
-   whenever it suits.
+   collapses to the All news link. Keep old entries here: news.html reads
+   the same list without expiry or the home item limit. Future-dated items
+   remain hidden on both pages until their publication date.
 
    Add an item at the top:
 
@@ -28,6 +28,10 @@
      in both languages.
    - `links: [{ label: { en, ko }, href }]` adds inline link badges after the title.
      For a specific paper, use `publications.html?q=` plus its encoded DOI.
+   - Optional `gallery: { albumId: "ebrc-home-2024", photoId: "ebrc-home-2024-3" }`
+     links to an existing album/photo; omit photoId for the whole album.
+     Register photos and captions only in data/gallery.js, never duplicate them here.
+     A Gallery upload does not create a news announcement automatically.
    - Newest first is not required; the list is sorted by date anyway.
    --------------------------------------------------------------- */
 

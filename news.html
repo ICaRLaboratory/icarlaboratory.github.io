@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0a0a">
+<title>News · ICaR Lab</title>
+<meta name="description" content="Research updates, announcements and lab activities from the Intelligent Control and Robotics Laboratory, Sejong University.">
+<link rel="icon" href="assets/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<!-- The name a bookmark or a home-screen icon takes; the full <title> is
+     left to search results. -->
+<meta name="application-name" content="ICaR Lab">
+<meta name="apple-mobile-web-app-title" content="ICaR Lab">
+<link rel="canonical" href="https://icarlaboratory.github.io/news.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ICaR Lab">
+<meta property="og:url" content="https://icarlaboratory.github.io/news.html">
+<meta property="og:title" content="News · ICaR Lab">
+<meta property="og:description" content="Research updates, announcements and lab activities from the Intelligent Control and Robotics Laboratory, Sejong University.">
+<meta property="og:image" content="https://icarlaboratory.github.io/assets/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A feedback loop diagram: a state trajectory descending its energy surface, a two-link robot arm and a sampling sensor">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="assets/fonts/jetbrains-mono-subset.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/style.css">
+<script src="data/site.js"></script>
+<script src="data/gallery.js"></script>
+<script src="data/news.js"></script>
+<script src="assets/site.js"></script>
+<script src="assets/news-archive.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div id="nav"></div>
+<script>renderNav("news.html");</script>
+<main id="main" tabindex="-1">
+<header class="pagehead">
+  <div class="wrap">
+    <p class="eyebrow">News</p>
+    <h1 class="h2" data-reveal>News archive.</h1>
+    <p class="lede" data-en="Research updates, announcements, and lab activities." data-ko="연구실의 연구 성과와 활동 소식을 모았습니다.">연구실의 연구 성과와 활동 소식을 모았습니다.</p>
+    <a class="news__link" href="index.html#news"><span data-en="Home" data-ko="홈으로">홈으로</span> <span aria-hidden="true">→</span></a>
+  </div>
+</header>
+<section class="band--tight wrap news-archive" aria-label="News archive">
+  <div id="newsarchive"></div>
+  <p id="newsempty" hidden data-en="No news has been published yet." data-ko="아직 등록된 뉴스가 없습니다.">아직 등록된 뉴스가 없습니다.</p>
+  <div class="news-archive__controls">
+    <p id="newscount" class="news-archive__count" role="status" aria-live="polite"></p>
+    <button id="newsmore" class="chip news-archive__more" type="button" aria-controls="newsarchive" hidden><span data-en="More news" data-ko="이전 뉴스 더 보기">이전 뉴스 더 보기</span></button>
+  </div>
+  <noscript><p>Enable JavaScript to view the news archive.</p></noscript>
+</section>
+</main>
+<div id="footer"></div>
+<script>boot("news.html"); renderNewsArchive();</script>
+</body>
+</html>

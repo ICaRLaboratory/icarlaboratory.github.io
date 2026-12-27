@@ -60,6 +60,7 @@
 <script src="data/publications.js"></script>
 <script src="data/projects.js"></script>
 <script src="data/news.js"></script>
+<script src="data/gallery.js"></script>
 <script src="assets/site.js"></script>
 </head>
 <body>
@@ -101,11 +102,14 @@
   </div>
 </section>
 
-<!-- Rendered by renderNews(); hidden entirely when nothing is current. -->
+<!-- Recent items expire; the archive entrance remains while published news exists. -->
 <section class="news" id="news" aria-labelledby="news-h" hidden>
   <div class="wrap news__inner">
     <h2 class="eyebrow news__label" id="news-h">News</h2>
-    <ol class="news__list" id="newslist"></ol>
+    <div class="news__content">
+      <ol class="news__list" id="newslist"></ol>
+      <a class="news__archive news__link" href="news.html"><span data-en="All news" data-ko="전체 뉴스 보기">전체 뉴스 보기</span> <span aria-hidden="true">→</span></a>
+    </div>
   </div>
 </section>
 

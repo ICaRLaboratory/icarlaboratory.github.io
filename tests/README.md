@@ -60,6 +60,8 @@ reduced motion. Document visibility changes are simulated in these checks; they
 do not certify physical browser-tab switching. Slider checks compare displayed physical
 values/units with accessible value text, including keyboard changes and mode resets.
 
+`news-archive-interactions.mjs` checks the persistent Home archive link, historical news, future-date exclusion, year groups, incremental loading, bilingual controls and Gallery album/photo references. Fixtures cover old-year photos linked from a current announcement, missing targets, lazy-loaded albums, year-filter changes, reload, Back/Forward and native keyboard focus. Production news content is not changed by these fixtures.
+
 `news-links-interactions.mjs` verifies the dated research announcement in KO/EN
 at mobile/desktop widths: original article URL, publication DOI filter, inline rounded badges within the article line height,
 keyboard navigation, language switching, and a single matching paper after reload.

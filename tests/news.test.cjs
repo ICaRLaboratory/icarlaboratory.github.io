@@ -6,6 +6,7 @@ const { test } = require('node:test');
 
 const context = vm.createContext({ URLSearchParams, location: { search: '' }, window: new EventTarget(), document: { documentElement: {} } });
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../data/news.js'), 'utf8'), context);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '../data/gallery.js'), 'utf8'), context);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../assets/site.js'), 'utf8'), context);
 
 // Load the real renderer, not a copied date parser.
@@ -52,8 +53,60 @@ test('the band shows at most NEWS_MAX_ITEMS', () => {
     ['2026-09-09', '2026-09-08', '2026-09-07']);
 });
 
-test('nothing current takes the whole band down, old items and all', () => {
+test('nothing current empties the home list without deleting history', () => {
   assert.deepEqual(shown(['2026-08-10', '2026-06-01']), []);
   assert.deepEqual(shown(['2026-09-10']), []);      // queued, not yet due
   assert.deepEqual(shown([]), []);
+});
+
+
+test('archive keeps all expired records while excluding future and invalid dates', () => {
+  shown(['2026-09-07', '2025-01-02', '2024-06-25', '2023-12-20', '2026-12-28', 'bad'], new Date(2026, 11, 27));
+  const dates = JSON.parse(vm.runInContext('JSON.stringify(publishedNews(new Date(2026, 11, 27)).map(n => n.date))', context));
+  assert.deepEqual(dates, ['2026-09-07', '2025-01-02', '2024-06-25', '2023-12-20']);
+  assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(currentNews(new Date(2026, 11, 27)))', context)), []);
+});
+
+test('news references reuse gallery photos and derive the event year, not the news date', () => {
+  const link = context.newsGalleryLink({ date: '2026-12-27', gallery: { albumId: 'ebrc-home-2024', photoId: 'ebrc-home-2024-3' } });
+  assert.equal(link.href, 'gallery.html?album=ebrc-home-2024&photo=ebrc-home-2024-3#2024');
+  assert.equal(link.label.ko, '사진 3장');
+  assert.equal(link.label.en, 'Photos · 3');
+  for (const gallery of [undefined, {}, { albumId: 'missing' }, { albumId: 'ebrc-home-2024', photoId: 'missing' }])
+    assert.equal(context.newsGalleryLink({ gallery }), null);
+  assert.equal(context.newsGalleryLink({ gallery: { albumId: 'ebrc-home-2024' } }).href,
+    'gallery.html?album=ebrc-home-2024#2024');
+});
+
+test('gallery target parsing rejects ambiguous albums and degrades an unknown photo to its album', () => {
+  const target = context.galleryTarget('?album=ebrc-home-2024&photo=ebrc-home-2024-3&lang=ko');
+  assert.equal(target.album.id, 'ebrc-home-2024');
+  assert.equal(target.photo.id, 'ebrc-home-2024-3');
+  assert.equal(target.year, 2024);
+  assert.equal(context.galleryTarget('?album=ebrc-home-2024&photo=missing').photo, null);
+  for (const search of ['', '?album=', '?photo=x', '?album=missing',
+    '?album=ebrc-home-2024&album=cics-2022', '?album=ebrc-home-2024&photo=a&photo=b'])
+    assert.equal(context.galleryTarget(search), null, search);
+});
+
+test('published gallery IDs, photo files and news references remain valid', () => {
+  const data = vm.createContext({});
+  for (const file of ['gallery', 'news']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../data/' + file + '.js'), 'utf8'), data);
+  const { albums, news } = JSON.parse(vm.runInContext('JSON.stringify({albums:GALLERY,news:NEWS})', data));
+  assert.equal(new Set(albums.map(a => a.id)).size, albums.length);
+  for (const album of albums) {
+    assert.match(album.id, /^[a-z0-9][a-z0-9-]*$/);
+    assert.equal(new Set(album.photos.map(p => p.id)).size, album.photos.length);
+    for (const photo of album.photos) {
+      assert.match(photo.id, /^[a-z0-9][a-z0-9-]*$/);
+      assert.ok(fs.existsSync(path.join(__dirname, '..', photo.src)), photo.src);
+    }
+  }
+  for (const item of news) {
+    assert.ok(context.newsDay(item.date), 'Valid news date');
+    if (!item.gallery) continue;
+    const album = albums.find(a => a.id === item.gallery.albumId);
+    assert.ok(album && album.photos.length, 'Valid referenced album');
+    if (item.gallery.photoId) assert.ok(album.photos.some(p => p.id === item.gallery.photoId), 'Valid referenced photo');
+  }
 });
