@@ -230,6 +230,46 @@ export async function runLanguageChecks(browser, base) {
     await language(page, 'en');
   });
 
+  await check('Gallery metadata, thumbnail descriptions and viewer captions switch together', async page => {
+    await page.goto(`${base}/gallery.html?lang=ko#2026`);
+    const album = page.locator('#gallery .album').filter({ hasText: 'The 23rd IFAC World Congress' });
+    const shots = album.locator('.shot');
+    const n = await shots.count();
+    assert.ok(n > 1);
+    const first = await shots.first().elementHandle();
+    const en = 'Lab members at the IFAC 2026 World Congress sign in Busan';
+    const ko = '부산 IFAC 2026 조형물 앞에 선 연구실 구성원들';
+    async function viewer(text) {
+      await page.locator('#lightbox[open] figure[aria-busy="false"] img[src]').waitFor();
+      assert.equal(await page.locator('#lightbox img').getAttribute('alt'), text);
+      assert.equal(await page.locator('#lightboxcap').innerText(), `${text} · 1 / ${n}`);
+    }
+    for (const lang of ['ko', 'en', 'ko']) {
+      await page.locator(`[data-lang="${lang}"]`).click();
+      await language(page, lang);
+      assert.equal(new URL(page.url()).hash, '#2026');
+      assert.ok(await first.evaluate(el => el.isConnected), 'The strip must not be rebuilt');
+      const text = lang === 'ko' ? ko : en;
+      const count = lang === 'ko' ? `사진 ${n}장` : `${n} photos`;
+      const where = lang === 'ko' ? '2026년 8월 · 대한민국 부산' : 'August 2026 · Busan, Republic of Korea';
+      assert.equal(await album.locator('.album__meta').innerText(), `${where} · ${count}`);
+      assert.ok((await album.locator('.album__grid').getAttribute('aria-label')).endsWith(count));
+      assert.equal(await shots.first().locator('img').getAttribute('alt'), text);
+      await first.click();
+      await viewer(text);
+      await page.keyboard.press('Escape');
+      await page.locator('#lightbox img[src]').waitFor({ state: 'detached' });
+    }
+    // History can change the language even while the dialog has focus.
+    await page.evaluate(() => {
+      document.querySelector('.shot[data-src$="ifac-2026-1.jpg"]').click();
+      setLang('en');
+    });
+    await viewer(en);
+    await page.evaluate(() => setLang('ko'));
+    await viewer(ko);
+  });
+
   await check('Gallery year-hash entry restores language through Skip history without rebuilding selected albums', async page => {
     await page.goto(new URL('gallery.html?lang=ko&keep=a&keep=b#2024', home('')).href);
     await page.evaluate(() => {

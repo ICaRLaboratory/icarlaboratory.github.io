@@ -127,9 +127,17 @@ function localized(value) {
   return `<span data-en="${esc(value.en)}" data-ko="${esc(value.ko || value.en)}"${LANG === "ko" && value.ko ? ' lang="ko"' : ""}>${esc(t(value))}</span>`;
 }
 
+function localizedLabel(en, ko) {
+  return `aria-label="${esc(t({ en, ko }))}" data-label-en="${esc(en)}" data-label-ko="${esc(ko)}"`;
+}
+
 function fillFields(root = document) {
+  $$("[data-label-en][data-label-ko]", root).forEach(el => {
+    el.setAttribute("aria-label", LANG === "ko" ? el.dataset.labelKo : el.dataset.labelEn);
+  });
   $$("[data-alt-en][data-alt-ko]", root).forEach(el => {
     el.alt = LANG === "ko" ? el.dataset.altKo : el.dataset.altEn;
+    if (el.parentElement.matches(".shot")) el.parentElement.dataset.alt = el.alt;
   });
   $$("[data-en][data-ko]", root).forEach(el => setProse(el, { en: el.dataset.en, ko: el.dataset.ko }));
   const map = {
@@ -1015,10 +1023,9 @@ function renderCourses() {
 
 /* ---------- gallery ---------- */
 
-/* "August 2026" -> 2026. The year is the only part of an album's date the
-   filter needs, and the data keeps that date as plain prose. */
+/* Keep the filter independent of the display language and accept plain dates. */
 function albumYear(a) {
-  const m = String(a.date || "").match(/\d{4}/);
+  const m = String(a.date?.en ?? a.date ?? "").match(/\d{4}/);
   return m ? Number(m[0]) : 0;
 }
 
@@ -1033,34 +1040,42 @@ const GALLERY_CHUNK = 6;
    rest. Five plus All is one row on a phone. */
 const GALLERY_YEAR_CHIPS = 5;
 
+function albumPhoto({ src, alt }) {
+  const text = esc(t(alt));
+  const binding = isPair(alt) ? ` data-alt-en="${esc(alt.en)}" data-alt-ko="${esc(alt.ko || alt.en)}"` : "";
+  return `
+    <button class="shot" type="button" data-src="${esc(src)}" data-alt="${text}">
+      <img src="${esc(src)}" alt="${text}"${binding} loading="lazy">
+    </button>`;
+}
+
 /* The stagger is capped like the publication rows', and counts within its own
    chunk: uncapped, a twentieth album would sit blank for 1.6s after it
    scrolled into view. */
 function albumCard(a, i) {
+  const n = a.photos.length;
+  const count = { en: n === 1 ? "1 photo" : `${n} photos`, ko: `사진 ${n}장` };
+  const meta = [a.date, a.place, count].filter(Boolean).map(localized).join(" &middot; ");
   return `
     <section class="album" data-reveal style="--d:${Math.min(i, 6) * 80}ms">
       <div class="album__head">
         <h2 class="album__title">${esc(a.title)}</h2>
         ${a.titleKo ? `<div class="album__ko" lang="ko">${esc(a.titleKo)}</div>` : ""}
-        <div class="album__meta">${esc(a.date)}${a.place ? " &middot; " + esc(a.place) : ""}${
-          a.photos.length > 1 ? " &middot; " + a.photos.length + " photos" : ""}</div>
+        <div class="album__meta">${meta}</div>
       </div>
       <div class="album__strip">
         <div class="album__grid" tabindex="0" role="group"
-             aria-label="${esc(a.title)}, ${a.photos.length} photos">
-          ${a.photos.map((p) => `
-            <button class="shot" type="button" data-src="${esc(p.src)}" data-alt="${esc(p.alt)}">
-              <img src="${esc(p.src)}" alt="${esc(p.alt)}" loading="lazy">
-            </button>`).join("")}
+             ${localizedLabel(`${a.title}, ${count.en}`, `${a.title}, ${count.ko}`)}>
+          ${a.photos.map(albumPhoto).join("")}
         </div>
         <button class="album__page album__page--prev" type="button" hidden
-                aria-label="Earlier photos in ${esc(a.title)}">
+                ${localizedLabel(`Earlier photos in ${a.title}`, `${a.title} 이전 사진`)}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M15 5l-7 7 7 7"/></svg>
         </button>
         <button class="album__page album__page--next" type="button" hidden
-                aria-label="More photos in ${esc(a.title)}">
+                ${localizedLabel(`More photos in ${a.title}`, `${a.title} 다음 사진`)}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M9 5l7 7-7 7"/></svg>
@@ -1300,6 +1315,17 @@ function renderGallery() {
 /* Module scope, not the closure: the research page wires two hosts into the
    one dialog and the arrows are wired once. */
 let lbSet = [], lbAt = 0, lbShow = 0, lbCancel = null;
+/* The displayed photo may differ from lbAt while the next one loads. */
+let lbDisplayed = -1;
+
+function lightboxCaption(box) {
+  const trigger = lbSet[lbDisplayed];
+  if (!trigger) return;
+  const alt = trigger.dataset.alt;
+  $("img", box).alt = alt;
+  $("figcaption", box).textContent = lbSet.length > 1
+    ? `${alt}  ·  ${lbDisplayed + 1} / ${lbSet.length}` : alt;
+}
 
 function lightboxAt(i) {
   const box = $("#lightbox");
@@ -1311,9 +1337,6 @@ function lightboxAt(i) {
   lbAt = at;
   const img = $("img", box);
   const src = trigger.dataset.src;
-  const caption = lbSet.length > 1
-    ? `${trigger.dataset.alt}  ·  ${at + 1} / ${lbSet.length}`
-    : trigger.dataset.alt;
   $$(".lightbox__nav", box).forEach((btn) => { btn.hidden = lbSet.length < 2; });
 
   // Swap image and metadata together; ignore superseded requests.
@@ -1349,8 +1372,8 @@ function lightboxAt(i) {
       return;
     }
     img.src = src;
-    img.alt = trigger.dataset.alt;
-    $("figcaption", box).textContent = caption;
+    lbDisplayed = at;
+    lightboxCaption(box);
     status.hidden = true;
     feedback.hidden = true;
   };
@@ -1435,6 +1458,7 @@ function wireLightbox(host, selector) {
   });
   if (box.dataset.wired) return;        /* the dialog's own controls, once */
   box.dataset.wired = "1";
+  document.addEventListener("icar:lang", () => lightboxCaption(box));
   box.addEventListener("click", (e) => { if (e.target === box) box.close(); });
   $(".lightbox__x", box).addEventListener("click", () => box.close());
   $$(".lightbox__nav", box).forEach((btn) => {
@@ -1477,6 +1501,7 @@ function wireLightbox(host, selector) {
     $(".lightbox__status", box).hidden = true;
     $(".lightbox__feedback", box).hidden = true;
     lbSet = [];
+    lbDisplayed = -1;
     from = null;
   });
 }

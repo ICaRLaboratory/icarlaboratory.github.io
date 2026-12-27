@@ -71,7 +71,7 @@ python3 /home/lsy/advisor-cv/tools/publications.py check --site "$PWD"
 
 - 사진 원본은 Git에서 제외되는 `_originals/gallery/`에 보관하고 별도로 백업합니다. 공개할 웹용 사본만 `assets/img/gallery/`에 넣습니다.
 - 웹용 사진은 최종 리사이즈와 JPEG 인코딩을 한 번만 수행하고, EXIF·GPS 등 메타데이터를 제거합니다. 기존 갤러리는 1400px 크기를 기준으로 제작했습니다.
-- `data/gallery.js`에는 최신 앨범부터 추가합니다. 연도 필터는 앨범 날짜에서 자동 생성됩니다.
+- `data/gallery.js`에는 최신 앨범부터 추가합니다. 학회 공식 명칭은 유지하고 날짜(`date`)·장소(`place`)·사진 설명(`alt`)은 `{ en, ko }`로 작성합니다. `alt`는 확대 화면의 설명에도 쓰입니다. 연도 필터는 `date.en`의 네 자리 연도에서 자동 생성됩니다.
 - 공지는 `data/news.js`에서 관리합니다. 미래 날짜의 공지는 해당 날짜부터 노출되며, 최근 공지가 있는 동안 최신 공지 최대 3개를 표시합니다. 노출 기간 기준은 `NEWS_WINDOW_DAYS`입니다.
 - 연구 과제의 `status`는 `ongoing` 또는 `completed`로 구분합니다.
 
