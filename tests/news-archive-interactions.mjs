@@ -73,10 +73,13 @@ export async function runNewsArchiveChecks(browser, base) {
       assert.ok(announcement);
       for (const file of ['index.html', 'news.html']) {
         await page.goto(base + '/' + file + '?lang=' + lang);
-        const item = page.locator('.news__item').filter({ hasText: 'An Improved Sliding Mode Control for Assistive Robot Manipulators with an Adaptive Vicinity of the Sliding Surface' });
+        const item = page.locator('.news__item').filter({ has: page.locator('a[data-news-gallery][href*="photo=ict4shealth-2026-5"]') });
         assert.equal(await item.count(), 1);
         assert.equal(await item.locator('time').getAttribute('datetime'), '2026-12-27');
         assert.ok((await item.innerText()).includes(announcement.title[lang]));
+        assert.doesNotMatch(await item.innerText(), /An Improved Sliding Mode|Seok Young Lee|이석영/);
+        for (const name of lang === "ko" ? ["노재민", "박순진", "이진웅"] : ["Jaemin Roh", "Sun Gene Park", "Jinwoong Lee"])
+          assert.ok((await item.innerText()).includes(name));
         const link = item.locator('a[data-news-gallery]');
         assert.equal(await link.getAttribute('href'), 'gallery.html?album=ict4shealth-2026&photo=ict4shealth-2026-5#2026');
         assert.ok((await link.innerText()).includes(String(album.photos.length)));
