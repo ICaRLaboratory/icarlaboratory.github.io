@@ -38,6 +38,12 @@ export async function runNewsArchiveChecks(browser, base) {
   }
   for (const width of [320, 1280]) for (const lang of ['ko', 'en']) {
     await check('Expired Home news remains reachable in archive ' + width + '/' + lang, async page => {
+      // Test expiry even when production gains a current announcement.
+      const historical = production.news.filter(n => n.date <= '2026-12-27');
+      await newsRoute(page, historical);
+      const expired = new Date(Math.max(now.getTime(), ...historical.map(n => new Date(n.date + 'T12:00:00').getTime())));
+      expired.setDate(expired.getDate() + 31);
+      await page.clock.setFixedTime(expired);
       await page.goto(base + '/index.html?lang=' + lang);
       assert.equal(await page.locator('#news').isVisible(), true);
       assert.equal(await page.locator('#newslist').isVisible(), false);
@@ -57,7 +63,39 @@ export async function runNewsArchiveChecks(browser, base) {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await page.locator('[data-lang="' + (lang === 'ko' ? 'en' : 'ko') + '"]').click();
       assert.equal(await page.locator('#newsarchive .news__item').count(), dates.length);
-      assert.ok((await page.locator('#newsarchive').innerText()).includes(production.news[0].title[lang === 'ko' ? 'en' : 'ko']));
+      assert.ok((await page.locator('#newsarchive').innerText()).includes(historical[0].title[lang === 'ko' ? 'en' : 'ko']));
+    }, width);
+    await check('Published ICT4sHealth award links from Home and archive ' + width + '/' + lang, async page => {
+      const album = production.albums.find(a => a.id === 'ict4shealth-2026');
+      const photo = album.photos.find(p => p.id === 'ict4shealth-2026-5');
+      const target = 'photo-' + album.id + '-' + photo.id;
+      const announcement = production.news.find(n => n.gallery?.photoId === photo.id);
+      assert.ok(announcement);
+      for (const file of ['index.html', 'news.html']) {
+        await page.goto(base + '/' + file + '?lang=' + lang);
+        const item = page.locator('.news__item').filter({ hasText: 'An Improved Sliding Mode Control for Assistive Robot Manipulators with an Adaptive Vicinity of the Sliding Surface' });
+        assert.equal(await item.count(), 1);
+        assert.equal(await item.locator('time').getAttribute('datetime'), '2026-12-27');
+        assert.ok((await item.innerText()).includes(announcement.title[lang]));
+        const link = item.locator('a[data-news-gallery]');
+        assert.equal(await link.getAttribute('href'), 'gallery.html?album=ict4shealth-2026&photo=ict4shealth-2026-5#2026');
+        assert.ok((await link.innerText()).includes(String(album.photos.length)));
+        await page.evaluate(() => document.fonts.ready);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await link.focus(); await page.keyboard.press('Enter');
+        await page.waitForURL('**/gallery.html?**');
+        assert.equal(await page.evaluate(() => document.activeElement.id), target);
+        assert.equal(await page.locator('#galfilters [data-set="2026"]').getAttribute('aria-pressed'), 'true');
+        await page.waitForFunction(id => { const img = document.querySelector('#' + id + ' img'); return img.complete && img.naturalWidth > 0; }, target);
+        const box = await page.locator('#' + target).boundingBox();
+        assert.ok(box.x >= -1 && box.x + box.width <= width + 1 && box.y >= 0 && box.y < 900);
+        assert.equal(await page.locator('#lightbox').evaluate(el => el.open), false);
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(src => { const img = document.querySelector('#lightbox img'); return img?.getAttribute('src') === src && img.complete && img.naturalWidth > 0 && document.querySelector('#lightbox figure').getAttribute('aria-busy') !== 'true'; }, photo.src);
+        assert.ok((await page.locator('#lightboxcap').innerText()).includes(photo.alt[lang]));
+        await page.keyboard.press('Escape');
+        assert.equal(await page.evaluate(() => document.activeElement.id), target);
+      }
     }, width);
     await check('News links to an old-year award and preserves gallery navigation ' + width + '/' + lang, async page => {
       await newsRoute(page, [fixtureNews('2026-12-27', 'Award news', { albumId: award.id, photoId })]);

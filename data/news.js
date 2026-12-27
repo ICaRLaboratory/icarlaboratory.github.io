@@ -44,10 +44,19 @@ const NEWS_MAX_ITEMS = 3;
 
 const NEWS = [
   {
+    // Announcement date; the certificate states the conference dates, not an individual award date.
+    date: "2026-12-27",
+    title: {
+      en: "Jaemin Roh, Sun Gene Park, Jinwoong Lee and Seok Young Lee received the Outstanding Paper Award for “An Improved Sliding Mode Control for Assistive Robot Manipulators with an Adaptive Vicinity of the Sliding Surface” at ICT4sHealth 2026 (December 20–23, Kyoto, Japan).",
+      ko: "노재민·박순진·이진웅·이석영의 논문 “An Improved Sliding Mode Control for Assistive Robot Manipulators with an Adaptive Vicinity of the Sliding Surface”가 ICT4sHealth 2026(12월 20~23일, 일본 교토)에서 우수논문상(Outstanding Paper Award)을 수상했습니다.",
+    },
+    gallery: { albumId: "ict4shealth-2026", photoId: "ict4shealth-2026-5" },
+  },
+  {
     date: "2026-09-07",
     title: {
-      en: "Sejong University News features our research on stability analysis and stabilization of asynchronous sampled-data systems in Mathematics and Computers in Simulation.",
-      ko: "비동기 샘플드데이터 시스템의 안정성 해석 및 안정화 연구가 Mathematics and Computers in Simulation에 게재되어 세종대학교 뉴스룸에 소개되었습니다.",
+      en: "Professor Seok Young Lee of the Department of Intelligent Information Convergence publishes a paper on stability theory for asynchronous sampled-data systems in a top 1% journal.",
+      ko: "지능정보융합학과 이석영 교수, 상위 1% 학술지에 비동기 샘플드데이터 시스템 안정성 이론 논문 게재",
     },
     links: [
       {
