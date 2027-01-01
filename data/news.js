@@ -57,7 +57,7 @@ const NEWS = [
   {
     date: "2026-09-07",
     title: {
-      en: "Professor Seok Young Lee of the Department of Intelligent Information Convergence published a paper on stability theory for asynchronous sampled-data systems in a top 1% journal.",
+      en: "Professor Seok Young Lee of the Department of Artificial Intelligence and Information Technology published a paper on stability theory for asynchronous sampled-data systems in a top 1% journal.",
       ko: "지능정보융합학과 이석영 교수가 상위 1% 학술지에 비동기 샘플드데이터 시스템 안정성 이론 논문을 게재했습니다.",
     },
     links: [
