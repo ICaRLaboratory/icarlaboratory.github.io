@@ -93,6 +93,7 @@ announcement contrast covered after real news expires. The same pages are checke
 in print media for a removed navigation slot and restored screen navigation.
 Axe is injected only by the test runner, never loaded by the published pages.
 Automated contrast checks do not replace manual accessibility review.
+`site-improvements-interactions.mjs` checks verified news-name aliases with year/language/reload, responsive Gallery thumbnails at phone/desktop widths and DPR 1/3 while retaining full-size lightbox sources, and Contact details/Home navigation with JavaScript disabled, either data/common script blocked, or the common script delayed. Contact fallback values are compared with `data/site.js` through a normally loaded reference page.
 `contact-members-language-interactions.mjs` checks single-language names/address,
 Contact labels/office/lab/department, advisor affiliation, degrees, role and thesis
 labels, portrait alternatives, both toggle directions, default/stored/query language,

@@ -9,7 +9,7 @@ const pages = {
   members: ['#advisor > *', 'members'],
   publications: ['#publist .pub', 'members', 'publications'],
   lecture: ['#spring > *', 'courses'],
-  gallery: ['#gallery .album', 'gallery'],
+  gallery: ['#gallery .album', 'gallery', 'gallery-thumbnails'],
   contact: ['#contactlinks a'],
   '404': ['[data-site="notFound"]'],
 };

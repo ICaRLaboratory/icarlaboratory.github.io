@@ -26,14 +26,23 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="assets/fonts/jetbrains-mono-subset.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/style.css">
-<script src="data/site.js"></script>
-<script src="assets/site.js"></script>
+<script src="data/site.js" defer></script>
+<script src="assets/site.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<div id="nav"></div>
-<script>renderNav("contact.html");</script>
+<div id="nav">
+  <nav class="nav invert" aria-label="Main navigation" lang="en">
+    <div class="wrap nav__inner">
+      <a class="brand" href="index.html">
+        <span class="brand__mark"><img src="assets/img/logo.png" alt=""></span>
+        <span class="brand__text"><span class="brand__name">ICaR Lab</span><span class="brand__sub">Sejong University</span></span>
+      </a>
+      <a href="index.html">Home <span aria-hidden="true">→</span></a>
+    </div>
+  </nav>
+</div>
 
 <main id="main" tabindex="-1">
 
@@ -47,13 +56,14 @@
 <section class="band--tight wrap">
   <div class="contact-grid">
     <div data-reveal>
-      <dl class="contact-list">
-        <div class="contact-row"><dt data-en="Lab" data-ko="연구실">Lab</dt><dd data-site="contactLabName"></dd></div>
-        <div class="contact-row"><dt data-en="ICaR lab" data-ko="학생 연구실">ICaR lab</dt><dd data-site="studentOffice"></dd></div>
-        <div class="contact-row"><dt data-en="Office" data-ko="교수 연구실">Office</dt><dd data-site="office"></dd></div>
-        <div class="contact-row"><dt data-en="Address" data-ko="주소">Address</dt><dd data-site="address"></dd></div>
-        <div class="contact-row" id="email" tabindex="-1"><dt data-en="Email" data-ko="이메일">Email</dt><dd data-site="email"></dd></div>
-        <div class="contact-row"><dt data-en="Department" data-ko="학과">Department</dt><dd data-site="department"></dd></div>
+      <!-- Keep these English fallback values in sync with data/site.js. -->
+      <dl class="contact-list" lang="en">
+        <div class="contact-row"><dt data-en="Lab" data-ko="연구실">Lab</dt><dd data-site="contactLabName">Intelligent Control and Robotics Laboratory</dd></div>
+        <div class="contact-row"><dt data-en="ICaR lab" data-ko="학생 연구실">ICaR lab</dt><dd data-site="studentOffice">Room 515, Daeyang AI Center</dd></div>
+        <div class="contact-row"><dt data-en="Office" data-ko="교수 연구실">Office</dt><dd data-site="office">Room 526, Daeyang AI Center</dd></div>
+        <div class="contact-row"><dt data-en="Address" data-ko="주소">Address</dt><dd data-site="address">209 Neungdong-ro, Gwangjin-gu, Seoul 05006, Republic of Korea</dd></div>
+        <div class="contact-row" id="email" tabindex="-1"><dt data-en="Email" data-ko="이메일">Email</dt><dd data-site="email">lsy at sejong.ac.kr</dd></div>
+        <div class="contact-row"><dt data-en="Department" data-ko="학과">Department</dt><dd data-site="department">Department of Artificial Intelligence and Information Technology</dd></div>
       </dl>
       <div class="cta-row" id="contactlinks"></div>
     </div>
@@ -65,6 +75,12 @@
 
 <div id="footer"></div>
 
-<script>boot("contact.html");</script>
+<script>
+window.addEventListener("DOMContentLoaded", () => {
+  if (typeof boot !== "function" || typeof SITE === "undefined") return;
+  renderNav("contact.html");
+  boot("contact.html");
+}, { once: true });
+</script>
 </body>
 </html>

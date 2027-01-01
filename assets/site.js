@@ -334,6 +334,8 @@ function initReveal() {
       { rootMargin: "0px 0px -8% 0px", threshold: 0.08 }
     );
   }
+  /* Keep static content visible until its reveal observer is ready. */
+  document.documentElement.classList.add("reveal-ready");
   targets.forEach((t) => revealObserver.observe(t));
 
   /* If the observer never fires -- an odd embedding, a stalled frame -- the
@@ -470,8 +472,8 @@ function renderPublications() {
 
   const every = [...JOURNAL_PAPERS, ...CONFERENCE_PAPERS];
   const people = [{ ...ADVISOR, byline: "S. Y. Lee" }, ...GRAD_STUDENTS, ...UNDERGRAD_STUDENTS, ...ALUMNI];
-  const aliases = people.filter(person => person.byline).flatMap(({ nameEn, nameKo, byline }) =>
-    [nameEn, nameKo, byline].filter(Boolean).map(name => ({ parts: name.toLowerCase().split(/\s+/), byline })))
+  const aliases = people.filter(person => person.byline).flatMap(({ nameEn, nameKo, byline, searchAliases = [] }) =>
+    [nameEn, nameKo, byline, ...searchAliases].filter(Boolean).map(name => ({ parts: name.toLowerCase().split(/\s+/), byline })))
     .sort((a, b) => b.parts.length - a.parts.length);
   const authors = new Map(every.map(p => [p, p.authors.split(/, (?:and )?| and /).map(name => name.replace(/\*$/, ""))]));
   /* Journal and Conference split by type; Domestic is a cross-cutting view of
@@ -1076,9 +1078,14 @@ function albumPhoto({ id, src, alt }, albumId) {
   const photoAttrs = id && albumId ? ' id="photo-' + esc(albumId) + '-' + esc(id) + '"' : "";
   const text = esc(t(alt));
   const binding = isPair(alt) ? ` data-alt-en="${esc(alt.en)}" data-alt-ko="${esc(alt.ko || alt.en)}"` : "";
+  const previews = typeof GALLERY_THUMBNAILS !== "undefined" ? GALLERY_THUMBNAILS[src] : null;
+  const preview = previews?.[0];
+  const responsive = preview
+    ? ` srcset="${previews.map(p => `${esc(p.src)} ${p.width}w`).join(", ")}" sizes="auto, (max-width: 700px) 320px, (max-width: 920px) 430px, 380px" width="${preview.width}" height="${preview.height}"`
+    : "";
   return `
     <button class="shot"${photoAttrs} type="button" data-src="${esc(src)}" data-alt="${text}">
-      <img src="${esc(src)}" alt="${text}"${binding} loading="lazy">
+      <img src="${esc(preview?.src || src)}"${responsive} alt="${text}"${binding} loading="lazy" decoding="async">
     </button>`;
 }
 

@@ -63,7 +63,7 @@ export async function runPublicationChecks(browser, base) {
   });
   await check('Members and alumni match a single byline entry, not fragments from the DOI or another author', async page => {
     const cases = [
-      ['이진웅', 'Jin Woong Lee', 'J. W. Lee'], ['노재민', 'Jae Min Rho', 'J. M. Rho'],
+      ['이진웅', 'Jin Woong Lee', 'J. W. Lee', 'Jinwoong Lee'], ['노재민', 'Jae Min Rho', 'J. M. Rho', 'Jaemin Roh'],
       ['박순진', 'Sun Gene Park', 'S. G. Park'], ['서동희', 'Dong Hee Seo', 'D. H. Seo'],
       ['안혁모', 'Hyuk Mo An', 'H. M. An'],
     ];

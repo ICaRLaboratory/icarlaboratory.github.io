@@ -11,6 +11,7 @@
    Set `scholar: null` to keep the Google Scholar label without a link.
    For alumni, `nowUrl` optionally links `now` to the employer's HTTPS homepage.
    `byline` is the verified short author name used by publication search.
+   `searchAliases` adds verified alternate spellings without changing display names or citations.
    ORCIDs came from the authors' own records on their papers (via Crossref).
    Emails use " at " instead of "@" to slow down scrapers.
    --------------------------------------------------------------- */
@@ -32,6 +33,7 @@ const GRAD_STUDENTS = [
   {
     nameEn: "Jin Woong Lee",
     byline: "J. W. Lee",
+    searchAliases: ["Jinwoong Lee"], // Existing ICT4sHealth 2026 news/certificate spelling.
     nameKo: "이진웅",
     scholar: "https://scholar.google.com/citations?user=CdS5ZDsAAAAJ",
     orcid: "0009-0008-5503-241X",
@@ -45,6 +47,7 @@ const GRAD_STUDENTS = [
   {
     nameEn: "Jae Min Rho",
     byline: "J. M. Rho",
+    searchAliases: ["Jaemin Roh"], // Existing ICT4sHealth 2026 news/certificate spelling.
     nameKo: "노재민",
     scholar: "https://scholar.google.com/citations?user=XMcAejEAAAAJ",
     orcid: "0009-0002-3284-338X",

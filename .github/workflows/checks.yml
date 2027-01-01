@@ -53,8 +53,8 @@ jobs:
           echo "groups=$groups" >> "$GITHUB_OUTPUT"
           echo "Selected checks: $groups" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Check routing and news
-        run: node --test tests/check-plan.test.mjs tests/news.test.cjs
+      - name: Check routing, news and gallery preview assets
+        run: node --test tests/check-plan.test.mjs tests/news.test.cjs tests/gallery-thumbnails.test.mjs
 
       - name: Run simulator numerical and apparatus tests
         if: contains(steps.plan.outputs.groups, 'simulator')

@@ -30,6 +30,7 @@ import { runAccessibilityChecks } from '../tests/accessibility-interactions.mjs'
 import { runContactMembersLanguageChecks } from '../tests/contact-members-language-interactions.mjs';
 import { runContactLayoutChecks } from '../tests/contact-layout-interactions.mjs';
 import { runEnlargedLayoutChecks, runNativeEnlargedLayoutChecks } from '../tests/enlarged-layout-interactions.mjs';
+import { runNewsNameSearchChecks, runGalleryPreviewChecks, runContactFallbackChecks } from '../tests/site-improvements-interactions.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const python = process.env.PYTHON || 'python3';
@@ -136,13 +137,13 @@ async function run() {
     [['layout', 'gallery'], runFrameChecks, runChipConsistencyChecks],
     [['members', 'contact'], runKoreanLabelChecks, runContactMembersLanguageChecks],
     [['members'], runMemberCardLayoutChecks, runMemberCVChecks, runMemberNavigationChecks],
-    [['contact'], runContactMapLinkChecks],
+    [['contact'], runContactMapLinkChecks, runContactFallbackChecks],
     [['layout', 'members', 'contact', 'news'], runLinkArrowChecks],
     [['news'], runNewsLinksChecks, runNewsBadgeChecks, runNewsArchiveChecks],
-    [['gallery'], runLightboxChecks],
+    [['gallery'], runLightboxChecks, runGalleryPreviewChecks],
     [['layout', 'teaching', 'gallery', 'research'], runLanguageChecks],
     [['teaching', 'research'], runInfoTypographyChecks],
-    [['publications'], runPublicationChecks, runPublicationLayoutChecks],
+    [['publications'], runPublicationChecks, runPublicationLayoutChecks, runNewsNameSearchChecks],
     [['research'], runResearchChecks],
     [['simulator'], runSimKeyboardChecks, runSimStateChecks, runResearchThreeChecks, researchFonts],
     [['layout'], accessibility, runContactLayoutChecks, standardLayout, enlargedLayout],
