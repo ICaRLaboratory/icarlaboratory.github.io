@@ -715,7 +715,7 @@ function newsGalleryLink(n) {
   const year = albumYear(album);
   return {
     href: "gallery.html?" + params + (year ? "#" + year : ""),
-    label: { en: "Photos · " + album.photos.length, ko: "사진 " + album.photos.length + "장" },
+    label: { en: "Photos", ko: "사진" },
     gallery: true,
   };
 }

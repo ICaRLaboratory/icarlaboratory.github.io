@@ -82,13 +82,15 @@ export async function runNewsArchiveChecks(browser, base) {
           assert.ok((await item.innerText()).includes(name));
         const link = item.locator('a[data-news-gallery]');
         assert.equal(await link.getAttribute('href'), 'gallery.html?album=ict4shealth-2026&photo=ict4shealth-2026-5#2026');
-        assert.ok((await link.innerText()).includes(String(album.photos.length)));
+        assert.equal((await link.innerText()).replace('→', '').trim(), lang === 'ko' ? '사진' : 'Photos');
         await page.evaluate(() => document.fonts.ready);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         await link.focus(); await page.keyboard.press('Enter');
         await page.waitForURL('**/gallery.html?**');
         assert.equal(await page.evaluate(() => document.activeElement.id), target);
         assert.equal(await page.locator('#galfilters [data-set="2026"]').getAttribute('aria-pressed'), 'true');
+        assert.ok((await page.locator('#album-' + album.id + ' .album__meta').innerText()).includes(
+          lang === 'ko' ? `사진 ${album.photos.length}장` : `${album.photos.length} photos`));
         await page.waitForFunction(id => { const img = document.querySelector('#' + id + ' img'); return img.complete && img.naturalWidth > 0; }, target);
         const box = await page.locator('#' + target).boundingBox();
         assert.ok(box.x >= -1 && box.x + box.width <= width + 1 && box.y >= 0 && box.y < 900);
@@ -104,7 +106,7 @@ export async function runNewsArchiveChecks(browser, base) {
       await newsRoute(page, [fixtureNews('2026-12-27', 'Award news', { albumId: award.id, photoId })]);
       await page.goto(base + '/index.html?lang=' + lang);
       const link = page.locator('#news a[data-news-gallery]');
-      assert.ok((await link.textContent()).includes(String(award.photos.length)));
+      assert.equal((await link.textContent()).replace('→', '').trim(), lang === 'ko' ? '사진' : 'Photos');
       await link.focus(); await page.keyboard.press('Enter');
       await page.waitForURL('**/gallery.html?**');
       assert.equal(new URL(page.url()).hash, '#2024');
@@ -252,7 +254,7 @@ export async function runHistoricalNewsChecks(browser, base) {
       if (lang === 'ko') assert.ok(announcement.title.ko.endsWith('했습니다.'));
       if (year === '2024') assert.doesNotMatch(await item.innerText(), /Quasi Convex|Seok Young Lee|이석영/);
       const link = item.locator('a[data-news-gallery]');
-      assert.ok((await link.innerText()).includes(String(album.photos.length)));
+      assert.equal((await link.innerText()).replace('→', '').trim(), lang === 'ko' ? '사진' : 'Photos');
       await page.evaluate(() => document.fonts.ready);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await link.focus(); await page.keyboard.press('Enter');

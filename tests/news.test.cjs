@@ -70,8 +70,8 @@ test('archive keeps all expired records while excluding future and invalid dates
 test('news references reuse gallery photos and derive the event year, not the news date', () => {
   const link = context.newsGalleryLink({ date: '2026-12-27', gallery: { albumId: 'ebrc-home-2024', photoId: 'ebrc-home-2024-3' } });
   assert.equal(link.href, 'gallery.html?album=ebrc-home-2024&photo=ebrc-home-2024-3#2024');
-  assert.equal(link.label.ko, '사진 3장');
-  assert.equal(link.label.en, 'Photos · 3');
+  assert.equal(link.label.ko, '사진');
+  assert.equal(link.label.en, 'Photos');
   for (const gallery of [undefined, {}, { albumId: 'missing' }, { albumId: 'ebrc-home-2024', photoId: 'missing' }])
     assert.equal(context.newsGalleryLink({ gallery }), null);
   assert.equal(context.newsGalleryLink({ gallery: { albumId: 'ebrc-home-2024' } }).href,
